@@ -1,0 +1,15 @@
+{
+  "id": "decision-fork-handling",
+  "priority": 30,
+  "enabled": true,
+  "modes": ["standard", "deep"],
+  "description": "当口述中隐含技术选型、路线权衡或不确定分叉时，要求给出具体选项与利弊而非盲猜（借鉴 severity1 40-ask-user-question）。",
+  "criteria": {
+    "match": [
+      "(选哪个|哪种好|还是用|怎么选|权衡|利弊|纠结|不确定用|对比一下.*选|方案A|方案B)",
+      "\\b(which|should we|prefer|trade-?offs?|versus|vs)\\b"
+    ],
+    "flags": ["i"]
+  },
+  "nudge": "针对口述中尚未拍板的路线分叉或选型权衡，在提示词中明确：『关键路线分叉请列出具体候选方案及其核心利弊供我决策；可逆的次要实现细节请直接采用合理默认值并简要注明』。"
+}

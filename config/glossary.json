@@ -1,0 +1,69 @@
+{
+  "description": "个人与技术领域口述同音错词纠偏词表（灵感参考 CapsWriter / SayIt）。variants 为常见语音误识词，canonical 为标准写法。",
+  "terms": [
+    {
+      "canonical": "Antigravity",
+      "variants": ["安提格拉维蒂", "安提格拉维特", "安替格拉维蒂", "anti gravity", "antigrav", "安提"]
+    },
+    {
+      "canonical": "Claude Code",
+      "variants": ["克劳德扣的", "克劳德code", "克劳德代码", "claudecode", "cloud code", "克劳德扣"]
+    },
+    {
+      "canonical": "Codex",
+      "variants": ["扣代克斯", "科德克斯", "考代克斯", "code x", "口代克斯"]
+    },
+    {
+      "canonical": "DeepSeek Harness",
+      "variants": ["deepseek harness", "deep seek harness", "迪普希克哈尼斯", "deepseek哈尼斯"]
+    },
+    {
+      "canonical": "DSH",
+      "variants": ["d s h", "弟爱斯エイ奇", "的sh"]
+    },
+    {
+      "canonical": "CodeBuddy",
+      "variants": ["扣的巴迪", "code buddy", "科德巴迪"]
+    },
+    {
+      "canonical": "MCP",
+      "variants": ["麦普", "m c p", "エムシーピー", "mc p"]
+    },
+    {
+      "canonical": "AGENTS.md",
+      "variants": ["agents点md", "agent点md", "agents md", "エイジェンツmd"]
+    },
+    {
+      "canonical": "CLAUDE.md",
+      "variants": ["claude点md", "克劳德点md", "claude md"]
+    },
+    {
+      "canonical": "SKILL.md",
+      "variants": ["skill点md", "skills点md", "skill md"]
+    },
+    {
+      "canonical": "Hook",
+      "variants": ["虎克", "霍克", "互克"]
+    },
+    {
+      "canonical": "Subagent",
+      "variants": ["sub agent", "萨布agent", "子代理"]
+    },
+    {
+      "canonical": "Token",
+      "variants": ["偷肯", "头肯", "托肯"]
+    },
+    {
+      "canonical": "Prompt",
+      "variants": ["普朗普特", "普朗特", "扑浪特"]
+    },
+    {
+      "canonical": "SenseNova",
+      "variants": ["森斯诺瓦", "sense nova", "商汤sensenova"]
+    },
+    {
+      "canonical": "UI Automation",
+      "variants": ["ui automation", "u i automation", "uia自动化"]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 17890
+  },
+  "llm": {
+    "provider": "aliyun-tp",
+    "baseUrl": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "apiKey": "",
+    "apiKeyEnv": "ALIYUN_TOKEN_PLAN_API_KEY",
+    "apiKeyFallbackFile": "",
+    "defaultModel": "deepseek-v4.1-flash",
+    "extraBody": {
+      "enable_thinking": false
+    },
+    "availableModels": [
+      { "id": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash（推荐·极速）" },
+      { "id": "qwen3.8-flash", "label": "Qwen 3.8 Flash（极速）" },
+      { "id": "qwen3.8-max", "label": "Qwen 3.8 Max（高质量）" },
+      { "id": "deepseek-v4-pro", "label": "DeepSeek V4 Pro（深度）" },
+      { "id": "glm-5.3", "label": "GLM 5.3" }
+    ],
+    "fallbackProviders": [
+      {
+        "provider": "sensenova",
+        "baseUrl": "https://token.sensenova.cn/v1",
+        "apiKey": "",
+        "apiKeyEnv": "SENSENOVA_API_KEY",
+        "apiKeyFallbackFile": "",
+        "defaultModel": "deepseek-v4-flash",
+        "extraBody": {}
+      },
+      {
+        "provider": "qianfan-tokenplan",
+        "baseUrl": "https://qianfan.baidubce.com/v2/tokenplan/personal",
+        "apiKey": "",
+        "apiKeyEnv": "QIANFAN_TOKEN_PLAN_API_KEY",
+        "apiKeyFallbackFile": "",
+        "defaultModel": "deepseek-v4.1-flash",
+        "extraBody": {}
+      }
+    ],
+    "timeoutMs": 45000,
+    "temperature": 0.2
+  },
+  "optimizer": {
+    "defaultMode": "standard",
+    "clarityBypassMaxChars": 55,
+    "enableGlossary": true,
+    "enableNudges": true,
+    "saveHistory": true,
+    "maxHistoryItems": 100
+  },
+  "widget": {
+    "theme": "glacier",
+    "hotkeyModifiers": "Alt",
+    "hotkeyKey": "O",
+    "scopeMode": "ai_whitelist",
+    "targetProcesses": [
+      "antigravity",
+      "claude",
+      "codex",
+      "codex-app",
+      "chatgpt",
+      "dsh",
+      "dsh-desktop",
+      "deepseek",
+      "deepseek harness",
+      "code",
+      "code - insiders",
+      "cursor",
+      "windsurf",
+      "codebuddy",
+      "codebuddy cn",
+      "workbuddy",
+      "trae",
+      "zed",
+      "windowsterminal",
+      "openconsole",
+      "powershell",
+      "pwsh",
+      "cmd",
+      "conhost",
+      "cncmd",
+      "wezterm-gui",
+      "alacritty",
+      "mintty",
+      "tabby",
+      "hyper",
+      "chrome",
+      "msedge",
+      "brave",
+      "firefox",
+      "arc",
+      "electron"
+    ],
+    "terminalProcesses": [
+      "windowsterminal",
+      "openconsole",
+      "powershell",
+      "pwsh",
+      "cmd",
+      "conhost",
+      "cncmd",
+      "wezterm-gui",
+      "alacritty",
+      "mintty",
+      "tabby",
+      "hyper"
+    ],
+    "titleKeywords": [
+      "antigravity",
+      "claude",
+      "codex",
+      "deepseek",
+      "deepseek harness",
+      "dsh",
+      "chatgpt",
+      "gemini",
+      "copilot",
+      "cursor",
+      "codebuddy",
+      "workbuddy",
+      "kimi",
+      "qwen",
+      "doubao"
+    ]
+  }
+}

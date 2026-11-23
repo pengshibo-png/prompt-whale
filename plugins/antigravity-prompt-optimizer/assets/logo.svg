@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="fwBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#607eff"/>
+      <stop offset="100%" stop-color="#405cf0"/>
+    </linearGradient>
+    <clipPath id="fwClip">
+      <path d="M88 48C82 33 68 21 46 21C21 21 9 36 9 53C9 72 26 82 48 82C68 82 81 71 89 58C91 54 90 51 88 48Z"/>
+    </clipPath>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="#f4f9fd" stroke="#b4d4eb" stroke-width="2.5"/>
+  <g transform="translate(8 20) scale(0.92)">
+    <path d="M78 47C89 46 98 35 108 30C116 27 118 36 111 45C106 51 103 52 103 53C105 55 112 58 115 64C117 71 109 73 101 68C93 63 86 60 78 60Z" fill="#405cf0"/>
+    <path d="M52 26C58 13 71 12 72 20C73 25 67 29 64 31Z" fill="#4866f8"/>
+    <g clip-path="url(#fwClip)">
+      <path d="M88 48C82 33 68 21 46 21C21 21 9 36 9 53C9 72 26 82 48 82C68 82 81 71 89 58C91 54 90 51 88 48Z" fill="url(#fwBody)"/>
+      <path d="M7 59C15 65 27 65 39 63C56 61 72 65 86 62C84 88 15 89 7 59Z" fill="#fafcff"/>
+      <ellipse cx="41" cy="27.5" rx="17" ry="4.2" fill="#ffffff" fill-opacity="0.18"/>
+    </g>
+    <ellipse cx="42.5" cy="39.5" rx="6.5" ry="2.9" transform="rotate(-12 42.5 39.5)" fill="#ffffff"/>
+    <ellipse cx="28" cy="49.8" rx="5.2" ry="5.5" fill="#16204c"/>
+    <circle cx="27" cy="48.2" r="2" fill="#ffffff"/>
+    <circle cx="30.2" cy="52" r="1" fill="#ffffff"/>
+    <ellipse cx="36.8" cy="57.1" rx="4.7" ry="2.6" fill="#ff8ab2" fill-opacity="0.5"/>
+    <path d="M11.5 60C17 64.8 24.5 64.5 29 61.2" stroke="#2e46ba" stroke-width="2" stroke-linecap="round"/>
+    <path d="M47 60C56 58 65 65 64 72C62 78 50 75 45 67C44 63 45 61 47 60Z" fill="#4664f6"/>
+  </g>
+</svg>

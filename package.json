@@ -1,0 +1,16 @@
+{
+  "name": "prompt-optimizer",
+  "version": "1.0.0",
+  "description": "跨所有 AI 产品的口述提示词优化器（L1 规则内核 + L2 声明式场景约束引擎 + L3 预览确认闭环 + L4 Windows UIA 跨应用输入框悬浮按钮）",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server/server.js",
+    "cli": "node src/cli/cli.js",
+    "test": "node --test tests/*.test.js",
+    "benchmark": "node src/cli/benchmark.js",
+    "build:native": "powershell -ExecutionPolicy Bypass -File native/build.ps1"
+  }
+}

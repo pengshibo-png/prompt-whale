@@ -1,0 +1,58 @@
+# Secrets & local user overrides
+.env
+.env.*
+!.env.example
+config/settings.json
+*.key
+*.pem
+*api_key*.txt
+*secret*
+
+# Local runtime data & user drafts
+data/
+plugins/*/mcp/.data/
+.data/
+
+# Dependencies & caches
+node_modules/
+.cache/
+.npm/
+.pnpm-store/
+.yarn/
+.parcel-cache/
+.vite/
+.turbo/
+.eslintcache
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+
+# Build artifacts & compiled binaries
+bin/
+dist/
+build/
+out/
+*.exe
+*.dll
+*.pdb
+*.ico
+*.lnk
+plugins/*/mcp/ui/app.html
+
+# Logs & temporary files
+logs/
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,12 @@
+{
+  "name": "prompt-optimizer",
+  "displayName": "Prompt Optimizer（口述提示词优化）",
+  "version": "1.0.0",
+  "description": "面向口述长需求的 Antigravity 原生提示词优化插件：零外部 API Key，直接调用内置模型按保真红线清洗自我改口与语音同音错词，输出结构化预览，经人工确认后再执行。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "优化：我想给当前项目加一个自动清理日志的脚本，本来想用Python写算了还是用Node写吧，删掉14天前的log但别删error开头的",
+    "深度优化：帮我给后台接口加上一套限流和防刷机制，先别写代码",
+    "轻度优化：那个帮我看下为什么麦普服务启动老是超时，先读代码分析原因别改文件"
+  ]
+}

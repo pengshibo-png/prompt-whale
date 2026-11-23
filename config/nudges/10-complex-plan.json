@@ -1,0 +1,18 @@
+{
+  "id": "complex-plan-first",
+  "priority": 10,
+  "enabled": true,
+  "modes": ["standard", "deep"],
+  "description": "当需求涉及复杂架构、多文件重构、迁移或系统级实现时，引导 Agent 先对齐方案再动代码（借鉴 severity1 50-plan-mode）。",
+  "criteria": {
+    "match": [
+      "(重构|迁移|架构|多文件|整个项目|重写|大改|模块拆分|全套|系统设计)",
+      "\\b(refactor|migrate|architecture|redesign|rewrite|multi-file)\\b"
+    ],
+    "exclude": [
+      "(直接改|不用先问|直接实现|直接写代码|不要出方案)"
+    ],
+    "flags": ["i"]
+  },
+  "nudge": "若本次改动跨越多文件或涉及架构调整，在最终提示词的约束中补入一条简洁要求：『如涉及多文件或结构性改动，请先给出简明修改方案与影响文件清单，待确认后再执行代码修改』（若用户原话已明确要求直接完成全部实现，则尊重原意不加此限制）。"
+}

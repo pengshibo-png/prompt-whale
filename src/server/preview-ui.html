@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>大肥鱼 · 提示词整理工作台</title>
+  <style>
+    :root {
+      --bg-deep: #F8FCFE;
+      --bg-page: #EEF6FA;
+      --bg-well: #F5FAFD;
+      --bg-card: #FFFFFF;
+      --bg-raised: #E6F4FA;
+      --bg-raised-hover: #D2ECFA;
+      --ctrl-ink: #075985;
+      --text-primary: #0C2334;
+      --text-secondary: #3F5F73;
+      --text-muted: #648396;
+      --hairline: #D0E7F3;
+      --hairline-strong: #A4D1E8;
+      --accent: #0284C7;
+      --accent-hover: #0369A1;
+      --accent-cyan: #06B6D4;
+      --accent-soft: #E0F2FE;
+      --positive: #059669;
+      --danger: #DC2626;
+      --inset-top: 0 1px 2px rgba(12, 35, 52, 0.04);
+      --font-ui: "Geist", "Inter", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 22px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      height: 56px;
+      padding: 0 28px;
+      background: var(--bg-deep);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      height: 32px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .tab-btn:hover { color: var(--text-primary); }
+
+    .tab-btn.active {
+      background: var(--bg-raised);
+      color: var(--ctrl-ink);
+      font-weight: 500;
+      box-shadow: none;
+    }
+
+    .header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .theme-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 8px 0 10px;
+      border-radius: 9px;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .theme-picker:hover {
+      background: var(--bg-raised-hover);
+    }
+
+    .theme-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .theme-swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(12, 35, 52, 0.14);
+    }
+
+    .theme-select {
+      height: 26px;
+      padding: 0 4px 0 2px;
+      border: none;
+      background: transparent;
+      color: var(--ctrl-ink);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .theme-select:focus {
+      outline: none;
+      border-color: transparent;
+    }
+
+    .theme-select option {
+      background: #ffffff;
+      color: #0c2334;
+    }
+
+    .status-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--positive);
+    }
+
+    .status-dot.warn { background: var(--accent); }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 28px 40px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-pills {
+      display: inline-flex;
+      height: 36px;
+      padding: 3px;
+      background: var(--bg-well);
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+    }
+
+    .mode-pill {
+      height: 28px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .mode-pill:hover { color: var(--text-primary); }
+
+    .mode-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 500;
+      box-shadow: none;
+    }
+
+    select, input {
+      height: 36px;
+      padding: 0 12px;
+      background: var(--bg-well);
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      transition: border-color 140ms var(--ease);
+    }
+
+    select { font-family: var(--font-mono); font-size: 12px; }
+    select:hover, input:hover { border-color: var(--hairline-strong); }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
+      color: var(--ctrl-ink);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--inset-top);
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease), opacity 140ms var(--ease);
+    }
+
+    .btn:hover:not(:disabled) { background: var(--bg-raised-hover); border-color: var(--hairline-strong); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid currentColor;
+      opacity: 0.45;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(12, 35, 52, 0.04);
+    }
+
+    .card-result {
+      border-left: 3px solid var(--accent);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .mono-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 320px;
+      padding: 16px;
+      background: var(--bg-well);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 22px;
+      resize: vertical;
+      transition: border-color 140ms var(--ease);
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    .meta-block {
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .meta-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .meta-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--text-secondary);
+    }
+
+    .question-box {
+      padding: 12px 16px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+
+    .question-box .meta-title { color: var(--ctrl-ink); font-weight: 600; }
+    .question-box .meta-list { color: var(--text-primary); }
+
+    .list-row {
+      padding: 16px;
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      background: var(--bg-card);
+      margin-bottom: 12px;
+    }
+
+    .list-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid-prompts {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) { .grid-prompts { grid-template-columns: 1fr; } }
+
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .cat-pill {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .cat-pill:hover { color: var(--text-primary); border-color: var(--hairline-strong); }
+    .cat-pill.active {
+      background: var(--bg-raised);
+      color: var(--ctrl-ink);
+      border-color: var(--hairline-strong);
+      font-weight: 500;
+    }
+
+    .prompt-card {
+      padding: 14px 16px;
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      background: var(--bg-card);
+      margin-bottom: 10px;
+      transition: border-color 140ms var(--ease);
+    }
+
+    .prompt-card:hover { border-color: var(--hairline-strong); }
+    .prompt-card.pinned { border-left: 2px solid var(--accent); }
+
+    .prompt-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .prompt-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pin-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .prompt-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .prompt-tag {
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline);
+      font-size: 11px;
+      color: var(--ctrl-ink);
+      flex-shrink: 0;
+    }
+
+    .prompt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: var(--bg-raised);
+      border-color: transparent;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--text-muted);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      color: var(--danger);
+      background: rgba(229, 72, 77, 0.10);
+      border-color: transparent;
+    }
+
+    .quick-bar {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-chip {
+      height: 28px;
+      max-width: 240px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .quick-chip:hover {
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      border-color: var(--hairline-strong);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 10px;
+    }
+
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      padding: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 4px 0 0;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--text-secondary);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="brand">
+        <svg width="24" height="20" viewBox="4 10 116 78" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fwBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#607eff"/>
+              <stop offset="100%" stop-color="#405cf0"/>
+            </linearGradient>
+            <clipPath id="fwClip">
+              <path d="M88 48C82 33 68 21 46 21C21 21 9 36 9 53C9 72 26 82 48 82C68 82 81 71 89 58C91 54 90 51 88 48Z"/>
+            </clipPath>
+          </defs>
+          <path d="M78 47C89 46 98 35 108 30C116 27 118 36 111 45C106 51 103 52 103 53C105 55 112 58 115 64C117 71 109 73 101 68C93 63 86 60 78 60Z" fill="#405cf0"/>
+          <path d="M52 26C58 13 71 12 72 20C73 25 67 29 64 31Z" fill="#4866f8"/>
+          <g clip-path="url(#fwClip)">
+            <path d="M88 48C82 33 68 21 46 21C21 21 9 36 9 53C9 72 26 82 48 82C68 82 81 71 89 58C91 54 90 51 88 48Z" fill="url(#fwBody)"/>
+            <path d="M7 59C15 65 27 65 39 63C56 61 72 65 86 62C84 88 15 89 7 59Z" fill="#fafcff"/>
+          </g>
+          <ellipse cx="42.5" cy="39.5" rx="6.5" ry="2.9" transform="rotate(-12 42.5 39.5)" fill="#ffffff"/>
+          <ellipse cx="28" cy="49.8" rx="5.2" ry="5.5" fill="#16204c"/>
+          <circle cx="27" cy="48.2" r="2" fill="#ffffff"/>
+          <ellipse cx="36.8" cy="57.1" rx="4.7" ry="2.6" fill="#ff8ab2" fill-opacity="0.5"/>
+          <path d="M47 60C56 58 65 65 64 72C62 78 50 75 45 67C44 63 45 61 47 60Z" fill="#4664f6"/>
+        </svg>
+        <span>提示词整理</span>
+      </div>
+      <nav class="tabs" aria-label="主导航">
+        <button class="tab-btn active" data-tab="workbench">工作台</button>
+        <button class="tab-btn" data-tab="prompts">常用提示词</button>
+        <button class="tab-btn" data-tab="history">历史草稿</button>
+        <button class="tab-btn" data-tab="glossary">术语热词</button>
+        <button class="tab-btn" data-tab="nudges">场景规则</button>
+      </nav>
+    </div>
+    <div class="header-right">
+      <div class="theme-picker" title="随时切换 6 套蓝白风格（自动同步到桌面窗与插件侧边栏）">
+        <span class="theme-swatches" aria-hidden="true">
+          <span class="theme-swatch-dot" id="themeDotPrimary" style="background:#0284C7;"></span>
+          <span class="theme-swatch-dot" id="themeDotAccent" style="background:#06B6D4;"></span>
+        </span>
+        <select id="themeSelect" class="theme-select" aria-label="切换蓝白风格">
+          <option value="glacier">#03 冰川微光</option>
+          <option value="porcelain">#11 景德青花</option>
+          <option value="morandi">#12 雾霾蓝白</option>
+          <option value="indigo">#14 靛染蓝布</option>
+          <option value="mint">#17 薄荷海风</option>
+          <option value="arctic">#19 极光冰蓝</option>
+        </select>
+      </div>
+      <div class="status-wrap">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusBadge">连接中</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-workbench">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="mode-pills" id="modeGroup">
+            <button class="mode-pill" data-mode="light">轻度</button>
+            <button class="mode-pill active" data-mode="standard">标准</button>
+            <button class="mode-pill" data-mode="deep">深度</button>
+          </div>
+          <select id="modelSelect" style="width:200px;" aria-label="模型"></select>
+          <input id="targetAppInput" placeholder="目标工具（可选，如 Antigravity）" style="width:240px;" />
+        </div>
+        <button class="btn btn-primary" id="runBtn">
+          <span id="runBtnLabel">整理提示词</span>
+          <span class="kbd">Ctrl ↵</span>
+        </button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">原始口述</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="mono-meta" id="rawCount">0 字</span>
+              <button class="btn btn-sm" id="toggleQuickPromptsBtn">选用常用词</button>
+            </div>
+          </div>
+          <div id="quickPromptsBar" class="quick-bar hidden">
+            <div class="quick-row" id="quickPromptsList"></div>
+          </div>
+          <textarea id="rawInput" placeholder="粘贴或口述原始需求"></textarea>
+        </div>
+        <div class="card card-result">
+          <div class="card-head">
+            <span class="card-title">整理结果</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="mono-meta" id="optMeta"></span>
+              <button class="btn btn-sm" id="openQuickSaveBtn">存为常用</button>
+              <button class="btn btn-sm" id="copyBtn">复制</button>
+            </div>
+          </div>
+          <div id="quickSaveBar" class="quick-bar hidden">
+            <div class="quick-row">
+              <input id="quickSaveTitle" placeholder="名称（留空则自动取首行）" style="flex:1.4;min-width:160px;height:32px;" />
+              <input id="quickSaveCategory" list="promptCategoryDatalist" placeholder="分类（如 排查）" value="通用" style="flex:0.8;min-width:110px;height:32px;" />
+              <button class="btn btn-primary btn-sm" id="confirmQuickSaveBtn">保存</button>
+              <button class="btn btn-ghost btn-sm" id="cancelQuickSaveBtn">取消</button>
+            </div>
+          </div>
+          <textarea id="optOutput" placeholder="整理后的提示词将显示在这里"></textarea>
+          <div id="summarySection" class="meta-block hidden">
+            <div class="meta-title">改动说明</div>
+            <ul class="meta-list" id="summaryList"></ul>
+          </div>
+          <div id="questionsSection" class="question-box hidden">
+            <div class="meta-title">待确认</div>
+            <ul class="meta-list" id="questionsList"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-prompts" class="hidden">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input id="promptSearchInput" placeholder="搜索常用提示词标题、分类或内容" style="width:300px;" />
+          <span class="mono-meta" id="promptCountMeta">0 条</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="newPromptBtn">+ 新建提示词</button>
+      </div>
+      <div class="cat-pills" id="promptCategoryPills"></div>
+      <div class="grid-prompts">
+        <div id="promptsContainer"></div>
+        <div class="card" style="position:sticky;top:20px;">
+          <div class="card-head">
+            <span class="card-title" id="promptEditorHeading">新建常用提示词</span>
+            <button class="btn btn-ghost btn-sm" id="resetPromptEditorBtn">清空重置</button>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="promptTitleInput">标题</label>
+              <input id="promptTitleInput" placeholder="例如：只读排查根因（留空自动生成）" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="promptCategoryInput">分类</label>
+              <input id="promptCategoryInput" list="promptCategoryDatalist" placeholder="排查 / 规划 / 评审" value="通用" />
+            </div>
+          </div>
+          <datalist id="promptCategoryDatalist">
+            <option value="通用"></option>
+            <option value="排查"></option>
+            <option value="规划"></option>
+            <option value="评审"></option>
+            <option value="重构"></option>
+            <option value="写作"></option>
+          </datalist>
+          <div class="field-group">
+            <label class="field-label" for="promptContentInput">提示词内容（支持自定义模板或常用约束）</label>
+            <textarea id="promptContentInput" style="min-height:220px;" placeholder="输入你经常复用的提示词正文..."></textarea>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <label class="check-row">
+              <input type="checkbox" id="promptPinnedInput" />
+              <span>置顶显示</span>
+            </label>
+            <button class="btn btn-primary" id="savePromptBtn">保存提示词</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hidden">
+      <div class="toolbar">
+        <span class="mono-meta">每次整理前自动保存原始草稿</span>
+        <button class="btn btn-sm" id="clearHistoryBtn">清空历史</button>
+      </div>
+      <div id="historyContainer"></div>
+    </section>
+
+    <section id="tab-glossary" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">语音同音术语纠偏表（JSON）</span>
+          <button class="btn btn-primary btn-sm" id="saveGlossaryBtn">保存热词表</button>
+        </div>
+        <textarea id="glossaryEditor" style="min-height:420px;font-family:var(--font-mono);font-size:13px;"></textarea>
+      </div>
+    </section>
+
+    <section id="tab-nudges" class="hidden">
+      <div id="nudgesContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    const BLUE_THEMES = {
+      glacier: {
+        name: '#03 冰川微光',
+        topBg: '#F8FCFE', pageBg: '#EEF6FA', cardBg: '#FFFFFF', wellBg: '#F5FAFD',
+        ctrlBg: '#E6F4FA', ctrlHover: '#D2ECFA', ctrlInk: '#075985',
+        primary: '#0284C7', primaryHover: '#0369A1', accent: '#06B6D4', softWash: '#E0F2FE',
+        border: '#D0E7F3', borderStrong: '#A4D1E8',
+        ink: '#0C2334', inkSub: '#3F5F73', inkMuted: '#648396'
+      },
+      porcelain: {
+        name: '#11 景德青花',
+        topBg: '#F5F8FC', pageBg: '#F9FAFC', cardBg: '#FFFFFF', wellBg: '#FBFCFE',
+        ctrlBg: '#E8EFFA', ctrlHover: '#D7E4F7', ctrlInk: '#244180',
+        primary: '#2B4C9B', primaryHover: '#213C7E', accent: '#4F73C7', softWash: '#EDF2FB',
+        border: '#D7E2F2', borderStrong: '#B5C9E6',
+        ink: '#18284A', inkSub: '#4F6285', inkMuted: '#7486A6'
+      },
+      morandi: {
+        name: '#12 雾霾蓝白',
+        topBg: '#EEF3F8', pageBg: '#F4F7FA', cardBg: '#FFFFFF', wellBg: '#F8FAFC',
+        ctrlBg: '#E5EDF5', ctrlHover: '#D4E1EE', ctrlInk: '#355373',
+        primary: '#557AA1', primaryHover: '#46688C', accent: '#799EC4', softWash: '#ECF2F8',
+        border: '#D6E1EC', borderStrong: '#B4C6D9',
+        ink: '#1F3042', inkSub: '#55697D', inkMuted: '#788B9E'
+      },
+      indigo: {
+        name: '#14 靛染蓝布',
+        topBg: '#F1F4F9', pageBg: '#F7F9FC', cardBg: '#FFFFFF', wellBg: '#FAFBFD',
+        ctrlBg: '#E6ECF5', ctrlHover: '#D6E0EE', ctrlInk: '#283D6B',
+        primary: '#2E477A', primaryHover: '#233863', accent: '#5270AB', softWash: '#EBF0F8',
+        border: '#D6DFEC', borderStrong: '#B3C3DC',
+        ink: '#17233D', inkSub: '#4D5D7A', inkMuted: '#73829C'
+      },
+      mint: {
+        name: '#17 薄荷海风',
+        topBg: '#E4F6FA', pageBg: '#EEF9FB', cardBg: '#FFFFFF', wellBg: '#F6FCFD',
+        ctrlBg: '#DAF2F7', ctrlHover: '#C2E9F2', ctrlInk: '#0E6B82',
+        primary: '#0891B2', primaryHover: '#0E7490', accent: '#22D3EE', softWash: '#E2F7FB',
+        border: '#C4E8F0', borderStrong: '#95D5E4',
+        ink: '#0C2E38', inkSub: '#416873', inkMuted: '#678D96'
+      },
+      arctic: {
+        name: '#19 极光冰蓝',
+        topBg: '#E2EFF8', pageBg: '#EBF4FA', cardBg: '#FFFFFF', wellBg: '#F6FAFD',
+        ctrlBg: '#DCECF7', ctrlHover: '#C7E1F3', ctrlInk: '#075985',
+        primary: '#0369A1', primaryHover: '#075985', accent: '#38BDF8', softWash: '#E2F2FC',
+        border: '#C5DFEF', borderStrong: '#98C5E2',
+        ink: '#0B2538', inkSub: '#43647A', inkMuted: '#6A899E'
+      }
+    };
+
+    let currentMode = 'standard';
+    let currentThemeId = 'glacier';
+    let savedPromptsCache = [];
+    let activePromptCategory = '全部';
+    let editingPromptId = null;
+    const rawInput = document.getElementById('rawInput');
+    const optOutput = document.getElementById('optOutput');
+    const optMeta = document.getElementById('optMeta');
+    const modelSelect = document.getElementById('modelSelect');
+    const themeSelect = document.getElementById('themeSelect');
+    const themeDotPrimary = document.getElementById('themeDotPrimary');
+    const themeDotAccent = document.getElementById('themeDotAccent');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusDot = document.getElementById('statusDot');
+
+    function applyTheme(themeId) {
+      const id = BLUE_THEMES[themeId] ? themeId : 'glacier';
+      const t = BLUE_THEMES[id];
+      currentThemeId = id;
+      const root = document.documentElement.style;
+      root.setProperty('--bg-deep', t.topBg);
+      root.setProperty('--bg-page', t.pageBg);
+      root.setProperty('--bg-well', t.wellBg);
+      root.setProperty('--bg-card', t.cardBg);
+      root.setProperty('--bg-raised', t.ctrlBg);
+      root.setProperty('--bg-raised-hover', t.ctrlHover);
+      root.setProperty('--ctrl-ink', t.ctrlInk);
+      root.setProperty('--text-primary', t.ink);
+      root.setProperty('--text-secondary', t.inkSub);
+      root.setProperty('--text-muted', t.inkMuted);
+      root.setProperty('--hairline', t.border);
+      root.setProperty('--hairline-strong', t.borderStrong);
+      root.setProperty('--accent', t.primary);
+      root.setProperty('--accent-hover', t.primaryHover);
+      root.setProperty('--accent-cyan', t.accent);
+      root.setProperty('--accent-soft', t.softWash);
+      if (themeSelect) themeSelect.value = id;
+      if (themeDotPrimary) themeDotPrimary.style.background = t.primary;
+      if (themeDotAccent) themeDotAccent.style.background = t.accent;
+      try { localStorage.setItem('po_blue_theme', id); } catch {}
+      return t;
+    }
+
+    themeSelect?.addEventListener('change', async () => {
+      const id = themeSelect.value;
+      const t = applyTheme(id);
+      try {
+        await fetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ widget: { theme: id } })
+        });
+        statusBadge.textContent = `已切换风格 · ${t.name}`;
+      } catch {
+        statusBadge.textContent = `已切换风格（仅本地生效）· ${t.name}`;
+      }
+    });
+
+    try {
+      const cached = localStorage.getItem('po_blue_theme');
+      if (cached && BLUE_THEMES[cached]) applyTheme(cached);
+    } catch {}
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['workbench', 'prompts', 'history', 'glossary', 'nudges'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      if (tab === 'prompts') loadPrompts();
+      if (tab === 'history') loadHistory();
+      if (tab === 'glossary') loadGlossary();
+      if (tab === 'nudges') loadNudges();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.mode-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentMode = pill.dataset.mode;
+      });
+    });
+
+    rawInput.addEventListener('input', () => {
+      document.getElementById('rawCount').textContent = rawInput.value.length + ' 字';
+    });
+
+    async function init() {
+      const res = await fetch('/api/settings').then(r => r.json());
+      if (res.ok) {
+        applyTheme(res.settings.widget?.theme || 'glacier');
+        const models = res.settings.llm.availableModels || [];
+        modelSelect.innerHTML = models.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+        modelSelect.value = res.settings.llm.defaultModel;
+        statusBadge.textContent = res.settings.llm.hasActiveKey
+          ? `就绪 · ${res.settings.llm.defaultModel}`
+          : '未配置 API Key';
+        statusDot.classList.toggle('warn', !res.settings.llm.hasActiveKey);
+      }
+    }
+
+    window.addEventListener('focus', async () => {
+      try {
+        const res = await fetch('/api/settings').then(r => r.json());
+        const remoteTheme = res?.settings?.widget?.theme;
+        if (remoteTheme && remoteTheme !== currentThemeId) {
+          applyTheme(remoteTheme);
+        }
+      } catch {}
+    });
+
+    async function runOptimize() {
+      const text = rawInput.value.trim();
+      if (!text) return;
+      const runBtn = document.getElementById('runBtn');
+      const runBtnLabel = document.getElementById('runBtnLabel');
+      runBtn.disabled = true;
+      runBtnLabel.textContent = '整理中';
+      optOutput.value = '';
+      optMeta.textContent = '';
+      document.getElementById('summarySection').classList.add('hidden');
+      document.getElementById('questionsSection').classList.add('hidden');
+
+      try {
+        const resp = await fetch('/api/optimize/stream', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            rawText: text,
+            mode: currentMode,
+            model: modelSelect.value,
+            targetApp: document.getElementById('targetAppInput').value.trim()
+          })
+        });
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const parts = buf.split('\n\n');
+          buf = parts.pop() || '';
+          for (const block of parts) {
+            const evMatch = block.match(/^event:\s*(\S+)/m);
+            const dataMatch = block.match(/^data:\s*(.+)$/m);
+            if (!evMatch || !dataMatch) continue;
+            const ev = evMatch[1];
+            const payload = JSON.parse(dataMatch[1]);
+            if (ev === 'progress' && payload.livePrompt !== undefined) {
+              optOutput.value = payload.livePrompt;
+            } else if (ev === 'done' && payload.result) {
+              const r = payload.result;
+              optOutput.value = r.optimizedPrompt;
+              const sec = ((r.latencyMs || 0) / 1000).toFixed(1);
+              optMeta.textContent = `${r.optimizedPrompt.length} 字 · ${sec}s · ${r.model}`;
+              const sumItems = [...(r.summary || [])];
+              if (r.matchedNudges?.length) sumItems.push('场景约束：' + r.matchedNudges.join('、'));
+              document.getElementById('summaryList').innerHTML = sumItems.map(s => `<li>${s}</li>`).join('');
+              document.getElementById('summarySection').classList.remove('hidden');
+
+              if (r.openQuestions?.length) {
+                document.getElementById('questionsList').innerHTML = r.openQuestions.map(q => `<li>${q}</li>`).join('');
+                document.getElementById('questionsSection').classList.remove('hidden');
+              }
+            } else if (ev === 'error') {
+              statusBadge.textContent = '整理失败: ' + payload.error;
+            }
+          }
+        }
+      } catch (e) {
+        statusBadge.textContent = '请求异常: ' + e.message;
+      } finally {
+        runBtn.disabled = false;
+        runBtnLabel.textContent = '整理提示词';
+      }
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runOptimize);
+    rawInput.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runOptimize();
+    });
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(optOutput.value);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '已复制';
+      setTimeout(() => (btn.textContent = '复制'), 1200);
+    });
+
+    // --- Saved Prompts (Workbench quick-insert / quick-save + Library CRUD) ---
+    function resetPromptEditor(prefill = null) {
+      editingPromptId = prefill?.id || null;
+      document.getElementById('promptEditorHeading').textContent = editingPromptId ? '编辑常用提示词' : '新建常用提示词';
+      document.getElementById('promptTitleInput').value = prefill?.title || '';
+      document.getElementById('promptCategoryInput').value = prefill?.category || '通用';
+      document.getElementById('promptContentInput').value = prefill?.content || '';
+      document.getElementById('promptPinnedInput').checked = Boolean(prefill?.pinned);
+    }
+
+    async function loadPrompts() {
+      const q = (document.getElementById('promptSearchInput')?.value || '').trim();
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (activePromptCategory && activePromptCategory !== '全部') params.set('category', activePromptCategory);
+
+      const res = await fetch('/api/prompts' + (params.toString() ? '?' + params.toString() : '')).then(r => r.json());
+      if (!res.ok) return;
+      savedPromptsCache = res.items || [];
+      renderPromptCategories(res.categories || []);
+      renderPromptsList(savedPromptsCache);
+      renderQuickPromptsBar(savedPromptsCache);
+    }
+
+    function renderPromptCategories(categories) {
+      const wrap = document.getElementById('promptCategoryPills');
+      const allCats = ['全部', ...categories];
+      if (!allCats.includes(activePromptCategory)) activePromptCategory = '全部';
+      wrap.innerHTML = allCats.map(cat => `
+        <button type="button" class="cat-pill ${cat === activePromptCategory ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>
+      `).join('');
+      wrap.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activePromptCategory = btn.dataset.cat;
+          loadPrompts();
+        });
+      });
+    }
+
+    function renderQuickPromptsBar(items) {
+      const list = document.getElementById('quickPromptsList');
+      if (!list) return;
+      if (!items.length) {
+        list.innerHTML = '<span class="mono-meta">暂无常用提示词</span>';
+        return;
+      }
+      list.innerHTML = items.slice(0, 10).map(it => `
+        <button type="button" class="quick-chip" data-id="${escapeHtml(it.id)}" title="${escapeHtml(it.content)}">${it.pinned ? '• ' : ''}${escapeHtml(it.title)}</button>
+      `).join('') + '<button type="button" class="btn btn-ghost btn-sm" id="manageAllPromptsShortcut">管理全部</button>';
+
+      list.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = savedPromptsCache.find(x => x.id === btn.dataset.id);
+          if (!item) return;
+          rawInput.value = item.content;
+          document.getElementById('rawCount').textContent = rawInput.value.length + ' 字';
+          document.getElementById('quickPromptsBar').classList.add('hidden');
+          fetch(`/api/prompts/${encodeURIComponent(item.id)}/use`, { method: 'POST' }).catch(() => {});
+          rawInput.focus();
+          statusBadge.textContent = '已填入：' + item.title;
+        });
+      });
+      document.getElementById('manageAllPromptsShortcut')?.addEventListener('click', () => switchTab('prompts'));
+    }
+
+    function renderPromptsList(items) {
+      document.getElementById('promptCountMeta').textContent = `${items.length} 条`;
+      const container = document.getElementById('promptsContainer');
+      if (!items.length) {
+        container.innerHTML = '<div class="list-row"><span class="mono-meta">暂无匹配的常用提示词，可在右侧新建。</span></div>';
+        return;
+      }
+      container.innerHTML = items.map(it => `
+        <div class="prompt-card ${it.pinned ? 'pinned' : ''}" data-id="${escapeHtml(it.id)}">
+          <div class="prompt-card-head">
+            <div class="prompt-title-group">
+              ${it.pinned ? '<span class="pin-dot" title="已置顶"></span>' : ''}
+              <span class="prompt-title">${escapeHtml(it.title)}</span>
+              <span class="prompt-tag">${escapeHtml(it.category || '通用')}</span>
+            </div>
+            <span class="mono-meta">使用 ${it.useCount || 0} 次</span>
+          </div>
+          <pre style="color:var(--text-secondary);max-height:140px;overflow:auto;">${escapeHtml(it.content)}</pre>
+          <div class="prompt-actions">
+            <button type="button" class="btn btn-sm" data-act="use">载入工作台</button>
+            <button type="button" class="btn btn-sm" data-act="copy">复制</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="pin">${it.pinned ? '取消置顶' : '置顶'}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="edit">编辑</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" data-act="delete">删除</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.prompt-card').forEach(card => {
+        const id = card.dataset.id;
+        const item = items.find(x => x.id === id);
+        if (!item) return;
+
+        card.querySelector('[data-act="use"]').addEventListener('click', () => {
+          rawInput.value = item.content;
+          document.getElementById('rawCount').textContent = rawInput.value.length + ' 字';
+          fetch(`/api/prompts/${encodeURIComponent(id)}/use`, { method: 'POST' }).catch(() => {});
+          switchTab('workbench');
+          rawInput.focus();
+          statusBadge.textContent = '已载入：' + item.title;
+        });
+
+        card.querySelector('[data-act="copy"]').addEventListener('click', async (e) => {
+          await navigator.clipboard.writeText(item.content);
+          fetch(`/api/prompts/${encodeURIComponent(id)}/use`, { method: 'POST' }).catch(() => {});
+          e.target.textContent = '已复制';
+          setTimeout(() => (e.target.textContent = '复制'), 1100);
+        });
+
+        card.querySelector('[data-act="pin"]').addEventListener('click', async () => {
+          await fetch(`/api/prompts/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ pinned: !item.pinned })
+          });
+          loadPrompts();
+        });
+
+        card.querySelector('[data-act="edit"]').addEventListener('click', () => {
+          resetPromptEditor(item);
+          document.getElementById('promptTitleInput').focus();
+        });
+
+        card.querySelector('[data-act="delete"]').addEventListener('click', async () => {
+          await fetch(`/api/prompts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          if (editingPromptId === id) resetPromptEditor();
+          statusBadge.textContent = '已删除：' + item.title;
+          loadPrompts();
+        });
+      });
+    }
+
+    document.getElementById('toggleQuickPromptsBtn').addEventListener('click', async () => {
+      const bar = document.getElementById('quickPromptsBar');
+      const willShow = bar.classList.contains('hidden');
+      bar.classList.toggle('hidden');
+      if (willShow) {
+        const res = await fetch('/api/prompts').then(r => r.json());
+        if (res.ok) {
+          savedPromptsCache = res.items || [];
+          renderQuickPromptsBar(savedPromptsCache);
+        }
+      }
+    });
+
+    document.getElementById('openQuickSaveBtn').addEventListener('click', () => {
+      const text = optOutput.value.trim() || rawInput.value.trim();
+      if (!text) {
+        statusBadge.textContent = '暂无可保存的提示词内容';
+        return;
+      }
+      const bar = document.getElementById('quickSaveBar');
+      bar.classList.remove('hidden');
+      document.getElementById('quickSaveTitle').value = '';
+      document.getElementById('quickSaveTitle').focus();
+    });
+
+    document.getElementById('cancelQuickSaveBtn').addEventListener('click', () => {
+      document.getElementById('quickSaveBar').classList.add('hidden');
+    });
+
+    document.getElementById('confirmQuickSaveBtn').addEventListener('click', async () => {
+      const content = optOutput.value.trim() || rawInput.value.trim();
+      if (!content) return;
+      const title = document.getElementById('quickSaveTitle').value.trim();
+      const category = document.getElementById('quickSaveCategory').value.trim() || '通用';
+      const res = await fetch('/api/prompts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title, content, category })
+      }).then(r => r.json());
+      if (res.ok) {
+        document.getElementById('quickSaveBar').classList.add('hidden');
+        statusBadge.textContent = '已存为常用：' + res.item.title;
+      } else {
+        statusBadge.textContent = '保存失败: ' + res.error;
+      }
+    });
+
+    document.getElementById('promptSearchInput').addEventListener('input', () => loadPrompts());
+    document.getElementById('newPromptBtn').addEventListener('click', () => {
+      resetPromptEditor();
+      document.getElementById('promptTitleInput').focus();
+    });
+    document.getElementById('resetPromptEditorBtn').addEventListener('click', () => resetPromptEditor());
+
+    document.getElementById('savePromptBtn').addEventListener('click', async () => {
+      const title = document.getElementById('promptTitleInput').value.trim();
+      const category = document.getElementById('promptCategoryInput').value.trim() || '通用';
+      const content = document.getElementById('promptContentInput').value.trim();
+      const pinned = document.getElementById('promptPinnedInput').checked;
+      if (!content) {
+        statusBadge.textContent = '提示词内容不能为空';
+        document.getElementById('promptContentInput').focus();
+        return;
+      }
+      const url = editingPromptId ? `/api/prompts/${encodeURIComponent(editingPromptId)}` : '/api/prompts';
+      const method = editingPromptId ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title, category, content, pinned })
+      }).then(r => r.json());
+      if (res.ok) {
+        statusBadge.textContent = (editingPromptId ? '已更新：' : '已保存：') + res.item.title;
+        resetPromptEditor();
+        loadPrompts();
+      } else {
+        statusBadge.textContent = '保存失败: ' + res.error;
+      }
+    });
+
+    async function loadHistory() {
+      const res = await fetch('/api/history').then(r => r.json());
+      const box = document.getElementById('historyContainer');
+      if (!res.items?.length) {
+        box.innerHTML = '<div class="mono-meta">暂无历史记录</div>';
+        return;
+      }
+      box.innerHTML = res.items.map((it, idx) => `
+        <div class="list-row">
+          <div class="list-head">
+            <span>${new Date(it.createdAt).toLocaleString()} · ${escapeHtml(it.mode)} · ${escapeHtml(it.targetApp || '通用')}</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span>${escapeHtml(it.status)} · ${it.latencyMs ? (it.latencyMs / 1000).toFixed(1) + 's' : '0.0s'}</span>
+              <button type="button" class="btn btn-sm" data-save-hist="${idx}">存为常用</button>
+            </div>
+          </div>
+          <div class="meta-title">原始口述</div>
+          <pre>${escapeHtml(it.rawText)}</pre>
+          ${it.optimizedPrompt ? `<div class="meta-title" style="margin-top:12px;">整理结果</div><pre style="color:var(--text-primary);">${escapeHtml(it.optimizedPrompt)}</pre>` : ''}
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-save-hist]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = res.items[Number(btn.dataset.saveHist)];
+          if (!it) return;
+          switchTab('prompts');
+          resetPromptEditor({
+            title: '',
+            category: '通用',
+            content: (it.optimizedPrompt || it.rawText || '').trim(),
+            pinned: false
+          });
+          document.getElementById('promptTitleInput').focus();
+        });
+      });
+    }
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+      await fetch('/api/history', { method: 'DELETE' });
+      loadHistory();
+    });
+
+    async function loadGlossary() {
+      const res = await fetch('/api/glossary').then(r => r.json());
+      document.getElementById('glossaryEditor').value = JSON.stringify(res.terms || [], null, 2);
+    }
+
+    document.getElementById('saveGlossaryBtn').addEventListener('click', async () => {
+      try {
+        const terms = JSON.parse(document.getElementById('glossaryEditor').value);
+        const res = await fetch('/api/glossary', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ terms })
+        }).then(r => r.json());
+        statusBadge.textContent = res.ok ? '热词表已保存' : ('保存失败: ' + res.error);
+      } catch (e) {
+        statusBadge.textContent = 'JSON 格式有误: ' + e.message;
+      }
+    });
+
+    async function loadNudges() {
+      const res = await fetch('/api/nudges').then(r => r.json());
+      document.getElementById('nudgesContainer').innerHTML = (res.rules || []).map(r => `
+        <div class="list-row">
+          <div class="list-head">
+            <span style="color:var(--text-primary);font-weight:500;">${r.id}</span>
+            <span>priority ${r.priority} · ${(r.modes || []).join(' / ')}</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">${r.description || ''}</div>
+          <pre style="color:var(--text-secondary);">${r.nudge}</pre>
+        </div>
+      `).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>

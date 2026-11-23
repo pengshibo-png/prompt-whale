@@ -1,0 +1,15 @@
+{
+  "id": "bugfix-scope-guard",
+  "priority": 40,
+  "enabled": true,
+  "modes": ["standard", "deep"],
+  "description": "当需求为排查修复 Bug/报错/异常时，补入定位根因、最小改动范围与验证闭环约束（借鉴 waltherhuggo/PromptEnhancer）。",
+  "criteria": {
+    "match": [
+      "(报错|崩溃|异常|失败|不生效|卡死|闪退|乱码|超时|修复|修一下|排查)",
+      "\\b(bug|fix|error|crash|exception|timeout|failing|broken|regression)\\b"
+    ],
+    "flags": ["i"]
+  },
+  "nudge": "作为问题排查/修复任务，在约束中保持边界清晰：『先定位根因，仅针对该问题做最小必要修改，不顺手重构无关代码，并说明验证修复的方法』。"
+}

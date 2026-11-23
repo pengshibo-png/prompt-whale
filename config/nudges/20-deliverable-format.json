@@ -1,0 +1,15 @@
+{
+  "id": "deliverable-readability",
+  "priority": 20,
+  "enabled": true,
+  "modes": ["standard", "deep"],
+  "description": "当需求产出物为调研、报告、对比分析、方案梳理时，补入可读性与结论先行约束（借鉴 severity1 30-output-readability）。",
+  "criteria": {
+    "match": [
+      "(调研|对比|报告|总结|梳理|评估|分析报告|方案对比|竞品|盘点|复盘)",
+      "\\b(report|summary|summarize|review|analysis|compare|comparison|audit|overview)\\b"
+    ],
+    "flags": ["i"]
+  },
+  "nudge": "若预期交付物是分析/调研/梳理文档，可在输出要求中轻量补入：『结论先行，优先使用清晰分节、表格与要点列表呈现，避免冗长散文堆砌』。"
+}

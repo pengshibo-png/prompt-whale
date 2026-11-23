@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "prompt_optimizer_ui": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/mcp/server.mjs",
+        "--data_dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
