@@ -44,15 +44,28 @@ namespace PromptOptimizerNative
         public const uint MOD_SHIFT = 0x0004;
         public const uint VK_O = 0x4F;
 
+        public const ushort VK_BACK = 0x08;
+        public const ushort VK_SHIFT = 0x10;
         public const ushort VK_CONTROL = 0x11;
         public const ushort VK_MENU = 0x12;
-        public const ushort VK_SHIFT = 0x10;
+        public const ushort VK_END = 0x23;
+        public const ushort VK_DELETE = 0x2E;
         public const ushort VK_A = 0x41;
         public const ushort VK_C = 0x43;
+        public const ushort VK_U = 0x55;
         public const ushort VK_V = 0x56;
+        public const ushort VK_LSHIFT = 0xA0;
+        public const ushort VK_RSHIFT = 0xA1;
+        public const ushort VK_LCONTROL = 0xA2;
+        public const ushort VK_RCONTROL = 0xA3;
+        public const ushort VK_LMENU = 0xA4;
+        public const ushort VK_RMENU = 0xA5;
 
         public const uint INPUT_KEYBOARD = 1;
+        public const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
         public const uint KEYEVENTF_KEYUP = 0x0002;
+        public const uint GA_ROOT = 2;
+        public const int SW_RESTORE = 9;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
@@ -110,6 +123,24 @@ namespace PromptOptimizerNative
         public static extern bool SetForegroundWindow(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        public static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        public static extern bool IsWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+
+        [DllImport("user32.dll")]
+        public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [DllImport("kernel32.dll")]
+        public static extern uint GetCurrentThreadId();
+
+        [DllImport("user32.dll")]
         public static extern bool IsIconic(IntPtr hWnd);
 
         [DllImport("user32.dll")]
@@ -138,6 +169,9 @@ namespace PromptOptimizerNative
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+        [DllImport("user32.dll")]
+        public static extern uint MapVirtualKey(uint uCode, uint uMapType);
 
         [DllImport("user32.dll")]
         public static extern uint GetClipboardSequenceNumber();
@@ -183,38 +217,195 @@ namespace PromptOptimizerNative
             }
         }
 
+        public static IntPtr GetRootWindow(IntPtr hWnd)
+        {
+            if (hWnd == IntPtr.Zero) return IntPtr.Zero;
+            IntPtr root = GetAncestor(hWnd, GA_ROOT);
+            return root != IntPtr.Zero ? root : hWnd;
+        }
+
+        public static bool IsSameRootWindow(IntPtr a, IntPtr b)
+        {
+            if (a == IntPtr.Zero || b == IntPtr.Zero) return false;
+            if (a == b) return true;
+            return GetRootWindow(a) == GetRootWindow(b);
+        }
+
+        public static bool ForceForegroundWindow(IntPtr targetHwnd)
+        {
+            if (targetHwnd == IntPtr.Zero || !IsWindow(targetHwnd)) return false;
+            targetHwnd = GetRootWindow(targetHwnd);
+
+            if (IsIconic(targetHwnd))
+            {
+                ShowWindow(targetHwnd, SW_RESTORE);
+            }
+            if (IsSameRootWindow(GetForegroundWindow(), targetHwnd))
+            {
+                return true;
+            }
+
+            uint curThread = GetCurrentThreadId();
+            IntPtr fgNow = GetForegroundWindow();
+            uint fgPid;
+            uint fgThread = fgNow != IntPtr.Zero ? GetWindowThreadProcessId(fgNow, out fgPid) : 0;
+            uint targetPid;
+            uint targetThread = GetWindowThreadProcessId(targetHwnd, out targetPid);
+
+            bool attachedFg = false;
+            bool attachedTarget = false;
+            try
+            {
+                if (fgThread != 0 && fgThread != curThread)
+                {
+                    attachedFg = AttachThreadInput(curThread, fgThread, true);
+                }
+                if (targetThread != 0 && targetThread != curThread && targetThread != fgThread)
+                {
+                    attachedTarget = AttachThreadInput(curThread, targetThread, true);
+                }
+                BringWindowToTop(targetHwnd);
+                SetForegroundWindow(targetHwnd);
+            }
+            catch { }
+            finally
+            {
+                if (attachedTarget) AttachThreadInput(curThread, targetThread, false);
+                if (attachedFg) AttachThreadInput(curThread, fgThread, false);
+            }
+
+            return IsSameRootWindow(GetForegroundWindow(), targetHwnd);
+        }
+
         public static void ReleaseModifiers()
         {
-            SendKey(VK_MENU, true);
-            SendKey(VK_SHIFT, true);
-            SendKey(VK_CONTROL, true);
+            SendKey(VK_LMENU, true, false);
+            SendKey(VK_RMENU, true, true);
+            SendKey(VK_MENU, true, false);
+            SendKey(VK_LSHIFT, true, false);
+            SendKey(VK_RSHIFT, true, false);
+            SendKey(VK_SHIFT, true, false);
+            SendKey(VK_LCONTROL, true, false);
+            SendKey(VK_RCONTROL, true, true);
+            SendKey(VK_CONTROL, true, false);
         }
 
         public static void SendCtrlCombo(ushort keyVk)
         {
-            // Stepped keystrokes are much more reliable across Electron/Chromium/VS Code Webview renderers
-            SendKey(VK_CONTROL, false);
-            Thread.Sleep(15);
-            SendKey(keyVk, false);
-            Thread.Sleep(15);
-            SendKey(keyVk, true);
-            Thread.Sleep(15);
-            SendKey(VK_CONTROL, true);
+            SendCtrlCombo(keyVk, false);
         }
 
-        private static void SendKey(ushort vk, bool keyUp)
+        public static void SendCtrlCombo(ushort keyVk, bool extended)
+        {
+            // Stepped keystrokes for Electron/Chromium/WebView2 renderers with minimal 8ms spacing
+            SendKey(VK_CONTROL, false, false);
+            Thread.Sleep(8);
+            SendKey(keyVk, false, extended);
+            Thread.Sleep(8);
+            SendKey(keyVk, true, extended);
+            Thread.Sleep(8);
+            SendKey(VK_CONTROL, true, false);
+        }
+
+        public static void SendCtrlShiftCombo(ushort keyVk)
+        {
+            // Used for VS Code / Cursor / modern terminals where Ctrl+Shift+V invokes native terminal paste
+            // and bypasses VS Code's pastePwsh (\x16) hijack on Windows PowerShell terminals.
+            SendKey(VK_CONTROL, false, false);
+            Thread.Sleep(8);
+            SendKey(VK_SHIFT, false, false);
+            Thread.Sleep(8);
+            SendKey(keyVk, false, false);
+            Thread.Sleep(8);
+            SendKey(keyVk, true, false);
+            Thread.Sleep(8);
+            SendKey(VK_SHIFT, true, false);
+            Thread.Sleep(8);
+            SendKey(VK_CONTROL, true, false);
+        }
+
+        public static void SendSingleKey(ushort vk, bool extended)
+        {
+            INPUT[] arr = new INPUT[2];
+            arr[0] = MakeKey(vk, false, extended);
+            arr[1] = MakeKey(vk, true, extended);
+            SendInput(2, arr, Marshal.SizeOf(typeof(INPUT)));
+        }
+
+        public static void SendRepeatedCtrlCombo(ushort vk, int count, bool extended)
+        {
+            if (count <= 0) return;
+            const int batchSize = 6;
+            int remaining = count;
+            int cb = Marshal.SizeOf(typeof(INPUT));
+            SendKey(VK_CONTROL, false, false);
+            Thread.Sleep(8);
+            try
+            {
+                while (remaining > 0)
+                {
+                    int n = remaining > batchSize ? batchSize : remaining;
+                    INPUT[] arr = new INPUT[n * 2];
+                    for (int i = 0; i < n; i++)
+                    {
+                        arr[i * 2] = MakeKey(vk, false, extended);
+                        arr[i * 2 + 1] = MakeKey(vk, true, extended);
+                    }
+                    SendInput((uint)arr.Length, arr, cb);
+                    remaining -= n;
+                    if (remaining > 0)
+                    {
+                        Thread.Sleep(10);
+                    }
+                }
+            }
+            finally
+            {
+                Thread.Sleep(8);
+                SendKey(VK_CONTROL, true, false);
+            }
+        }
+
+        public static void SendRepeatedKey(ushort vk, int count, bool extended)
+        {
+            if (count <= 0) return;
+            const int batchSize = 12;
+            int remaining = count;
+            int cb = Marshal.SizeOf(typeof(INPUT));
+            while (remaining > 0)
+            {
+                int n = remaining > batchSize ? batchSize : remaining;
+                INPUT[] arr = new INPUT[n * 2];
+                for (int i = 0; i < n; i++)
+                {
+                    arr[i * 2] = MakeKey(vk, false, extended);
+                    arr[i * 2 + 1] = MakeKey(vk, true, extended);
+                }
+                SendInput((uint)arr.Length, arr, cb);
+                remaining -= n;
+                if (remaining > 0)
+                {
+                    Thread.Sleep(4);
+                }
+            }
+        }
+
+        private static void SendKey(ushort vk, bool keyUp, bool extended)
         {
             INPUT[] arr = new INPUT[1];
-            arr[0] = MakeKey(vk, keyUp);
+            arr[0] = MakeKey(vk, keyUp, extended);
             SendInput(1, arr, Marshal.SizeOf(typeof(INPUT)));
         }
 
-        private static INPUT MakeKey(ushort vk, bool keyUp)
+        private static INPUT MakeKey(ushort vk, bool keyUp, bool extended)
         {
             INPUT inp = new INPUT();
             inp.type = INPUT_KEYBOARD;
             inp.U.ki.wVk = vk;
-            inp.U.ki.dwFlags = keyUp ? KEYEVENTF_KEYUP : 0;
+            inp.U.ki.wScan = (ushort)MapVirtualKey(vk, 0);
+            uint flags = keyUp ? KEYEVENTF_KEYUP : 0u;
+            if (extended) flags |= KEYEVENTF_EXTENDEDKEY;
+            inp.U.ki.dwFlags = flags;
             return inp;
         }
     }
@@ -305,6 +496,14 @@ namespace PromptOptimizerNative
     {
         public static string BaseUrl = "http://127.0.0.1:17890";
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
+
+        static BackendClient()
+        {
+            // Eliminate .NET TCP Nagle (up to 200ms) and Expect: 100-Continue delays on local HTTP calls
+            ServicePointManager.UseNagleAlgorithm = false;
+            ServicePointManager.Expect100Continue = false;
+            ServicePointManager.DefaultConnectionLimit = 16;
+        }
 
         public static bool CheckHealth()
         {
@@ -431,6 +630,105 @@ namespace PromptOptimizerNative
             }
         }
 
+        private static OptimizeResultDto ParseOptimizeResult(Dictionary<string, object> resObj)
+        {
+            OptimizeResultDto dto = new OptimizeResultDto();
+            if (resObj != null)
+            {
+                if (resObj.ContainsKey("optimizedPrompt")) dto.optimizedPrompt = Convert.ToString(resObj["optimizedPrompt"]);
+                if (resObj.ContainsKey("model")) dto.model = Convert.ToString(resObj["model"]);
+                if (resObj.ContainsKey("latencyMs")) dto.latencyMs = Convert.ToInt32(resObj["latencyMs"]);
+                dto.summary = ReadStringList(resObj, "summary");
+                dto.openQuestions = ReadStringList(resObj, "openQuestions");
+                dto.matchedNudges = ReadStringList(resObj, "matchedNudges");
+            }
+            return dto;
+        }
+
+        public static OptimizeResultDto OptimizeStream(
+            string rawText,
+            string mode,
+            string model,
+            string targetApp,
+            Action<string> onLivePrompt)
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(BaseUrl + "/api/optimize/stream");
+            req.Proxy = null;
+            req.Method = "POST";
+            req.ContentType = "application/json; charset=utf-8";
+            req.Accept = "text/event-stream";
+            req.Timeout = 50000;
+            req.ReadWriteTimeout = 50000;
+
+            Dictionary<string, object> payload = new Dictionary<string, object>();
+            payload["rawText"] = rawText;
+            payload["mode"] = mode;
+            if (!string.IsNullOrEmpty(model)) payload["model"] = model;
+            if (!string.IsNullOrEmpty(targetApp)) payload["targetApp"] = targetApp;
+
+            byte[] bytes = Encoding.UTF8.GetBytes(Json.Serialize(payload));
+            req.ContentLength = bytes.Length;
+            using (Stream reqStream = req.GetRequestStream())
+            {
+                reqStream.Write(bytes, 0, bytes.Length);
+            }
+
+            using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+            using (Stream respStream = resp.GetResponseStream())
+            using (StreamReader reader = new StreamReader(respStream, Encoding.UTF8, false, 256))
+            {
+                string currentEvent = "";
+                string line;
+                OptimizeResultDto finalDto = null;
+
+                while ((line = reader.ReadLine()) != null)
+                {
+                    if (line.Length == 0)
+                    {
+                        currentEvent = "";
+                        continue;
+                    }
+                    if (line.StartsWith("event:", StringComparison.Ordinal))
+                    {
+                        currentEvent = line.Substring(6).Trim();
+                        continue;
+                    }
+                    if (line.StartsWith("data:", StringComparison.Ordinal))
+                    {
+                        string dataJson = line.Substring(5).Trim();
+                        if (string.IsNullOrEmpty(dataJson)) continue;
+
+                        Dictionary<string, object> evObj = Json.Deserialize<Dictionary<string, object>>(dataJson);
+                        if (evObj == null) continue;
+
+                        if (currentEvent == "progress")
+                        {
+                            if (onLivePrompt != null && evObj.ContainsKey("livePrompt") && evObj["livePrompt"] != null)
+                            {
+                                onLivePrompt(Convert.ToString(evObj["livePrompt"]));
+                            }
+                        }
+                        else if (currentEvent == "done")
+                        {
+                            Dictionary<string, object> resObj = evObj.ContainsKey("result")
+                                ? evObj["result"] as Dictionary<string, object>
+                                : null;
+                            finalDto = ParseOptimizeResult(resObj);
+                        }
+                        else if (currentEvent == "error")
+                        {
+                            string errMsg = evObj.ContainsKey("error") ? Convert.ToString(evObj["error"]) : "流式整理失败";
+                            throw new Exception(errMsg);
+                        }
+                    }
+                }
+
+                if (finalDto != null) return finalDto;
+            }
+
+            return Optimize(rawText, mode, model, targetApp);
+        }
+
         public static OptimizeResultDto Optimize(string rawText, string mode, string model, string targetApp)
         {
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(BaseUrl + "/api/optimize");
@@ -466,17 +764,7 @@ namespace PromptOptimizerNative
                     }
 
                     Dictionary<string, object> resObj = root["result"] as Dictionary<string, object>;
-                    OptimizeResultDto dto = new OptimizeResultDto();
-                    if (resObj != null)
-                    {
-                        if (resObj.ContainsKey("optimizedPrompt")) dto.optimizedPrompt = Convert.ToString(resObj["optimizedPrompt"]);
-                        if (resObj.ContainsKey("model")) dto.model = Convert.ToString(resObj["model"]);
-                        if (resObj.ContainsKey("latencyMs")) dto.latencyMs = Convert.ToInt32(resObj["latencyMs"]);
-                        dto.summary = ReadStringList(resObj, "summary");
-                        dto.openQuestions = ReadStringList(resObj, "openQuestions");
-                        dto.matchedNudges = ReadStringList(resObj, "matchedNudges");
-                    }
-                    return dto;
+                    return ParseOptimizeResult(resObj);
                 }
             }
             catch (WebException wex)
@@ -830,6 +1118,11 @@ namespace PromptOptimizerNative
             }
         }
 
+        public static bool SetClipboardTextOnSta(string text)
+        {
+            return TrySetClipboardText(text);
+        }
+
         private static bool TrySetClipboardText(string text)
         {
             if (text == null) return false;
@@ -842,27 +1135,72 @@ namespace PromptOptimizerNative
                 }
                 catch
                 {
-                    Thread.Sleep(35);
+                    Thread.Sleep(20);
                 }
             }
             return false;
         }
 
-        [HandleProcessCorruptedStateExceptions]
-        [SecurityCritical]
+        internal static bool IsIntegratedTerminalElement(string className, string elementName, string automationId)
+        {
+            string cls = className ?? "";
+            string name = elementName ?? "";
+            string aid = automationId ?? "";
+
+            // Universal across VS Code, Cursor, Antigravity, Windsurf, CodeBuddy, WorkBuddy, Trae, Hyper, Tabby (@xterm/xterm)
+            if (cls.IndexOf("xterm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                cls.IndexOf("terminal-textarea", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                aid.IndexOf("xterm", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+
+            if ((name.StartsWith("Terminal ", StringComparison.OrdinalIgnoreCase) ||
+                 name.StartsWith("终端 ", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(name, "Terminal input", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(name, "终端输入", StringComparison.OrdinalIgnoreCase)) &&
+                cls.IndexOf("monaco", StringComparison.OrdinalIgnoreCase) < 0 &&
+                cls.IndexOf("chat", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
         public static string TryReadFocusedValueSafe()
         {
+            bool unused;
+            return TryReadFocusedValueSafe(out unused);
+        }
+
+        [HandleProcessCorruptedStateExceptions]
+        [SecurityCritical]
+        public static string TryReadFocusedValueSafe(out bool isIntegratedTerminal)
+        {
+            isIntegratedTerminal = false;
             // Never call TextPatternRange.GetText() here: UIAutomationCore.dll on Windows 11
             // can throw an uncatchable native AccessViolationException (0xc0000005) on empty
             // Electron/Chromium contenteditable fields.
             // Allow Edit / Document / Custom (Chromium rich contenteditable inputs in Antigravity,
-            // Codex, WorkBuddy, etc.), while rejecting passwords, read-only Edit controls, and
-            // Electron/browser page URLs (e.g. CodeBuddy CN's vscode-file://.../workbench.html).
+            // Codex, WorkBuddy, and xterm-helper-textarea in VS Code's integrated terminal).
             try
             {
                 AutomationElement focused = AutomationElement.FocusedElement;
                 if (focused != null)
                 {
+                    string cls = "";
+                    string name = "";
+                    string aid = "";
+                    try { cls = focused.Current.ClassName ?? ""; } catch { }
+                    try { name = focused.Current.Name ?? ""; } catch { }
+                    try { aid = focused.Current.AutomationId ?? ""; } catch { }
+
+                    if (IsIntegratedTerminalElement(cls, name, aid))
+                    {
+                        isIntegratedTerminal = true;
+                    }
+
                     ControlType ct = focused.Current.ControlType;
                     bool allowedType = (ct == ControlType.Edit || ct == ControlType.Document || ct == ControlType.Custom);
                     if (!allowedType)
@@ -905,14 +1243,14 @@ namespace PromptOptimizerNative
         private static string TryCopySelectionToClipboard(uint seqBefore, int maxPolls)
         {
             Win32.ReleaseModifiers();
-            Thread.Sleep(30);
+            Thread.Sleep(12);
             Win32.SendCtrlCombo(Win32.VK_A);
-            Thread.Sleep(70);
+            Thread.Sleep(30);
             Win32.SendCtrlCombo(Win32.VK_C);
 
             for (int i = 0; i < maxPolls; i++)
             {
-                Thread.Sleep(40);
+                Thread.Sleep(10);
                 if (Win32.GetClipboardSequenceNumber() != seqBefore)
                 {
                     string txt;
@@ -925,29 +1263,67 @@ namespace PromptOptimizerNative
             return "";
         }
 
+        private static bool WaitForTargetForeground(IntPtr targetHwnd, int maxWaitMs)
+        {
+            if (targetHwnd == IntPtr.Zero || !Win32.IsWindow(targetHwnd)) return false;
+            if (Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd)) return true;
+
+            int elapsed = 0;
+            bool retried = false;
+            while (elapsed < maxWaitMs)
+            {
+                Thread.Sleep(8);
+                elapsed += 8;
+                if (Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd))
+                {
+                    return true;
+                }
+                if (!retried && elapsed >= 48)
+                {
+                    retried = true;
+                    Win32.ForceForegroundWindow(targetHwnd);
+                }
+            }
+            return Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd);
+        }
+
         public static string CaptureDraftFromTarget(IntPtr targetHwnd, bool isTerminal)
         {
-            return CaptureDraftFromTarget(targetHwnd, isTerminal, "");
+            return CaptureDraftFromTarget(targetHwnd, isTerminal, "", false);
         }
 
         public static string CaptureDraftFromTarget(IntPtr targetHwnd, bool isTerminal, string preCapturedUia)
         {
-            // 1. Terminal safety rule: NEVER send Ctrl+A or Ctrl+C (SIGINT!) and NEVER invoke UIA TextPattern
-            if (isTerminal)
-            {
-                return "";
-            }
+            return CaptureDraftFromTarget(targetHwnd, isTerminal, preCapturedUia, false);
+        }
 
-            // 2. Use pre-captured UIA ValuePattern text or read non-intrusively first (zero keystrokes)
+        public static string CaptureDraftFromTarget(IntPtr targetHwnd, bool isTerminal, string preCapturedUia, bool uiaAlreadyProbed)
+        {
+            // 1. Return pre-captured UIA ValuePattern text immediately (works safely for both GUI inputs
+            //    and VS Code's xterm-helper-textarea without sending any keystrokes!)
             if (!string.IsNullOrWhiteSpace(preCapturedUia) && !LooksLikePageUrl(preCapturedUia))
             {
                 return preCapturedUia.Trim();
             }
 
-            string uiaVal = TryReadFocusedValueSafe();
-            if (!string.IsNullOrWhiteSpace(uiaVal))
+            if (!uiaAlreadyProbed && !isTerminal)
             {
-                return uiaVal;
+                bool detectedIntegratedTerm;
+                string uiaVal = TryReadFocusedValueSafe(out detectedIntegratedTerm);
+                if (!string.IsNullOrWhiteSpace(uiaVal))
+                {
+                    return uiaVal;
+                }
+                if (detectedIntegratedTerm)
+                {
+                    isTerminal = true;
+                }
+            }
+
+            // 2. Terminal safety rule: NEVER send Ctrl+A or Ctrl+C (SIGINT!) into standalone or integrated terminals
+            if (isTerminal)
+            {
+                return "";
             }
 
             // 3. GUI / Electron / Browser fallback: sequence-verified Ctrl+A, Ctrl+C -> restore clipboard
@@ -956,23 +1332,26 @@ namespace PromptOptimizerNative
             TryClearClipboard();
             uint seqBefore = Win32.GetClipboardSequenceNumber();
 
-            bool alreadyForeground = (targetHwnd != IntPtr.Zero && Win32.GetForegroundWindow() == targetHwnd);
+            bool alreadyForeground = (targetHwnd != IntPtr.Zero && Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd));
             if (targetHwnd != IntPtr.Zero && !alreadyForeground)
             {
-                Win32.SetForegroundWindow(targetHwnd);
-                Thread.Sleep(85);
+                Win32.ForceForegroundWindow(targetHwnd);
+                if (!WaitForTargetForeground(targetHwnd, 120))
+                {
+                    if (hadText && backupClipboard != null) TrySetClipboardText(backupClipboard);
+                    return "";
+                }
+                Thread.Sleep(20);
             }
 
-            string captured = TryCopySelectionToClipboard(seqBefore, 7);
-
-            // Attempt 2: if keeping existing focus didn't trigger clipboard change, explicitly activate target window and retry
-            if (string.IsNullOrWhiteSpace(captured) && alreadyForeground && targetHwnd != IntPtr.Zero)
+            // Guard against sending Ctrl+A/Ctrl+C to a wrong foreground window
+            if (targetHwnd != IntPtr.Zero && !Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd))
             {
-                Win32.SetForegroundWindow(targetHwnd);
-                Thread.Sleep(95);
-                seqBefore = Win32.GetClipboardSequenceNumber();
-                captured = TryCopySelectionToClipboard(seqBefore, 6);
+                if (hadText && backupClipboard != null) TrySetClipboardText(backupClipboard);
+                return "";
             }
+
+            string captured = TryCopySelectionToClipboard(seqBefore, 18);
 
             if (hadText && backupClipboard != null)
             {
@@ -987,57 +1366,197 @@ namespace PromptOptimizerNative
             return trimmed;
         }
 
-        public static void InsertPromptIntoTarget(IntPtr targetHwnd, bool isTerminal, string promptText)
+        internal static bool ShouldUseCtrlShiftPaste(string processName, bool isIntegratedTerminal)
         {
-            if (string.IsNullOrEmpty(promptText)) return;
+            if (isIntegratedTerminal) return true;
+            if (string.IsNullOrWhiteSpace(processName)) return false;
+            string p = processName.Trim().ToLowerInvariant();
+            return p == "windowsterminal" || p == "wezterm-gui" || p == "alacritty" || p == "tabby" || p == "hyper";
+        }
 
-            // Keep promptText on clipboard as zero-loss fallback
-            TrySetClipboardText(promptText);
-
-            if (targetHwnd == IntPtr.Zero) return;
-
-            if (Win32.GetForegroundWindow() != targetHwnd)
+        internal static int CountDraftLines(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 1;
+            int lines = 1;
+            for (int i = 0; i < text.Length; i++)
             {
-                Win32.SetForegroundWindow(targetHwnd);
-                Thread.Sleep(120);
+                if (text[i] == '\n') lines++;
+            }
+            return lines;
+        }
+
+        internal static int EstimateClearWordCount(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return 12;
+            int words = 0;
+            bool inToken = false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                bool isSep = char.IsWhiteSpace(ch) || char.IsPunctuation(ch) || char.IsSymbol(ch);
+                if (isSep)
+                {
+                    inToken = false;
+                }
+                else if (!inToken)
+                {
+                    inToken = true;
+                    words++;
+                }
+            }
+            return words > 0 ? words : 1;
+        }
+
+        private static void SendPasteShortcut(bool useCtrlShiftPaste)
+        {
+            if (useCtrlShiftPaste)
+            {
+                Win32.SendCtrlShiftCombo(Win32.VK_V);
             }
             else
             {
-                Thread.Sleep(30);
+                Win32.SendCtrlCombo(Win32.VK_V);
+            }
+        }
+
+        public static bool InsertPreparedClipboardIntoTarget(IntPtr targetHwnd)
+        {
+            return InsertPreparedClipboardIntoTarget(targetHwnd, false);
+        }
+
+        public static bool InsertPreparedClipboardIntoTarget(IntPtr targetHwnd, bool useCtrlShiftPaste)
+        {
+            if (targetHwnd == IntPtr.Zero) return false;
+            if (!WaitForTargetForeground(targetHwnd, 200))
+            {
+                // Hard safety gate: NEVER paste into a different window (e.g. DeepSeek Harness vs Codex)
+                return false;
+            }
+            Thread.Sleep(25);
+            if (!Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd))
+            {
+                return false;
+            }
+            Win32.ReleaseModifiers();
+            Thread.Sleep(10);
+            SendPasteShortcut(useCtrlShiftPaste);
+            return true;
+        }
+
+        public static void InsertPromptIntoTarget(IntPtr targetHwnd, bool isTerminal, string promptText)
+        {
+            if (string.IsNullOrEmpty(promptText)) return;
+            TrySetClipboardText(promptText);
+            if (targetHwnd == IntPtr.Zero) return;
+            Win32.ForceForegroundWindow(targetHwnd);
+            InsertPreparedClipboardIntoTarget(targetHwnd, isTerminal);
+        }
+
+        private static void ClearCliInputBuffer(int clearLengthHint, int draftLineCount, int draftWordCount)
+        {
+            // Fast, ConPTY-safe CLI clear that never floods OpenConsole.exe with 500+ Backspace events:
+            // 1. End + Ctrl+U (not intercepted by VS Code) clears arbitrarily long lines (300..5000+ chars)
+            //    in O(1) inside agy, Claude Code, Codex CLI, bash, zsh, and REPLs.
+            //    Repeat across lines when the captured draft spans multiple lines.
+            // 2. Paced Ctrl+Backspace (mapped by VS Code to \x17 / \b in cmd, and BackwardKillWord in PSReadLine)
+            //    clears bare PowerShell/cmd buffers AND removes any ^U echoed by PowerShell/cmd.
+            int lines = Math.Min(10, Math.Max(1, draftLineCount));
+            for (int l = 0; l < lines; l++)
+            {
+                Win32.SendSingleKey(Win32.VK_END, true);
+                Thread.Sleep(12);
+                Win32.SendCtrlCombo(Win32.VK_U);
+                Thread.Sleep(12);
+                if (l < lines - 1)
+                {
+                    Win32.SendSingleKey(Win32.VK_BACK, false);
+                    Thread.Sleep(12);
+                }
+            }
+
+            int estWords = draftWordCount > 0 ? draftWordCount : Math.Max(12, clearLengthHint / 10);
+            int wordClears = Math.Min(64, Math.Max(10, estWords + 8));
+            Win32.SendRepeatedCtrlCombo(Win32.VK_BACK, wordClears, false);
+            Thread.Sleep(12);
+            Win32.SendRepeatedKey(Win32.VK_BACK, 10, false);
+            Thread.Sleep(12);
+            Win32.SendRepeatedCtrlCombo(Win32.VK_DELETE, 4, true);
+            Thread.Sleep(65);
+        }
+
+        public static bool WriteBackPreparedClipboard(IntPtr targetHwnd, bool isTerminal, bool pasteOnly)
+        {
+            return WriteBackPreparedClipboard(targetHwnd, isTerminal, pasteOnly, 140, 1, 16, false);
+        }
+
+        public static bool WriteBackPreparedClipboard(IntPtr targetHwnd, bool isTerminal, bool pasteOnly, int clearLengthHint)
+        {
+            return WriteBackPreparedClipboard(targetHwnd, isTerminal, pasteOnly, clearLengthHint, 1, Math.Max(12, clearLengthHint / 10), false);
+        }
+
+        public static bool WriteBackPreparedClipboard(
+            IntPtr targetHwnd,
+            bool isTerminal,
+            bool pasteOnly,
+            int clearLengthHint,
+            int draftLineCount,
+            int draftWordCount,
+            bool useCtrlShiftPaste)
+        {
+            if (targetHwnd == IntPtr.Zero) return false;
+            if (!WaitForTargetForeground(targetHwnd, 220))
+            {
+                // Hard safety gate: abort keystrokes rather than overwriting another open AI app's input
+                return false;
+            }
+
+            // Give Electron / WebView2 / WinUI / xterm inner editor ~25ms to settle focus after foreground activation
+            Thread.Sleep(25);
+            if (!Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd))
+            {
+                return false;
             }
 
             Win32.ReleaseModifiers();
-            Thread.Sleep(25);
-            // Direct paste without Ctrl+A so any existing text is preserved
-            Win32.SendCtrlCombo(Win32.VK_V);
+            Thread.Sleep(10);
+
+            if (pasteOnly)
+            {
+                SendPasteShortcut(useCtrlShiftPaste);
+            }
+            else if (isTerminal)
+            {
+                ClearCliInputBuffer(clearLengthHint, draftLineCount, draftWordCount);
+                if (!Win32.IsSameRootWindow(Win32.GetForegroundWindow(), targetHwnd))
+                {
+                    return false;
+                }
+                SendPasteShortcut(useCtrlShiftPaste);
+            }
+            else
+            {
+                Win32.SendCtrlCombo(Win32.VK_A);
+                Thread.Sleep(35);
+                Win32.SendCtrlCombo(Win32.VK_V);
+            }
+            return true;
         }
 
         public static void WriteBackToTarget(IntPtr targetHwnd, bool isTerminal, string finalPrompt, bool pasteOnly)
         {
             if (string.IsNullOrEmpty(finalPrompt)) return;
-
-            // Keep finalPrompt on the clipboard without overwriting/restoring after write-back so
-            // if a nested Electron / VS Code Webview loses focus, the user can immediately Ctrl+V.
             TrySetClipboardText(finalPrompt);
-
             if (targetHwnd == IntPtr.Zero) return;
-
-            Win32.SetForegroundWindow(targetHwnd);
-            Thread.Sleep(150);
-            Win32.ReleaseModifiers();
-            Thread.Sleep(30);
-
-            if (isTerminal || pasteOnly)
-            {
-                // Paste directly without Ctrl+A (safe for terminals and multi-panel IDEs like CodeBuddy)
-                Win32.SendCtrlCombo(Win32.VK_V);
-            }
-            else
-            {
-                Win32.SendCtrlCombo(Win32.VK_A);
-                Thread.Sleep(60);
-                Win32.SendCtrlCombo(Win32.VK_V);
-            }
+            Win32.ForceForegroundWindow(targetHwnd);
+            WriteBackPreparedClipboard(
+                targetHwnd,
+                isTerminal,
+                pasteOnly,
+                finalPrompt.Length,
+                CountDraftLines(finalPrompt),
+                EstimateClearWordCount(finalPrompt),
+                isTerminal
+            );
         }
     }
 
@@ -2410,6 +2929,7 @@ namespace PromptOptimizerNative
         private IntPtr _targetHwnd;
         private string _targetProcess = "";
         private bool _isTerminal;
+        private bool _useCtrlShiftPaste;
         private string _selectedMode = "standard";
         private string _selectedModel = "deepseek-v4.1-flash";
 
@@ -2461,7 +2981,12 @@ namespace PromptOptimizerNative
         private string _editingPromptId = "";
         private List<SavedPromptDto> _promptsCache = new List<SavedPromptDto>();
 
+        private int _optRunSeq = 0;
+        private int _capturedDraftLength = 0;
+        private int _capturedDraftLines = 1;
+        private int _capturedDraftWords = 12;
         public event Action<List<SavedPromptDto>> PromptsUpdated;
+        public event Action<string> WriteBackFallbackNotice;
 
         public PreviewWindow()
         {
@@ -3989,12 +4514,17 @@ namespace PromptOptimizerNative
 
         public void OpenSession(IntPtr targetHwnd, string processName, bool isTerminal, string capturedDraft)
         {
-            OpenSession(targetHwnd, processName, isTerminal, capturedDraft, false);
+            OpenSession(targetHwnd, processName, isTerminal, capturedDraft, false, InputBridge.ShouldUseCtrlShiftPaste(processName, false));
         }
 
         public void OpenPromptForEdit(IntPtr targetHwnd, string processName, bool isTerminal, SavedPromptDto existing)
         {
-            OpenSession(targetHwnd, processName, isTerminal, "", true);
+            OpenPromptForEdit(targetHwnd, processName, isTerminal, existing, InputBridge.ShouldUseCtrlShiftPaste(processName, false));
+        }
+
+        public void OpenPromptForEdit(IntPtr targetHwnd, string processName, bool isTerminal, SavedPromptDto existing, bool useCtrlShiftPaste)
+        {
+            OpenSession(targetHwnd, processName, isTerminal, "", true, useCtrlShiftPaste);
             if (existing != null)
             {
                 OpenPromptEditor(existing, "");
@@ -4003,9 +4533,19 @@ namespace PromptOptimizerNative
 
         public void OpenSession(IntPtr targetHwnd, string processName, bool isTerminal, string capturedDraft, bool openPromptsDrawer)
         {
+            OpenSession(targetHwnd, processName, isTerminal, capturedDraft, openPromptsDrawer, InputBridge.ShouldUseCtrlShiftPaste(processName, false));
+        }
+
+        public void OpenSession(IntPtr targetHwnd, string processName, bool isTerminal, string capturedDraft, bool openPromptsDrawer, bool useCtrlShiftPaste)
+        {
+            _optRunSeq++;
             _targetHwnd = targetHwnd;
             _targetProcess = processName ?? "";
             _isTerminal = isTerminal;
+            _useCtrlShiftPaste = useCtrlShiftPaste;
+            _capturedDraftLength = string.IsNullOrEmpty(capturedDraft) ? 0 : capturedDraft.Length;
+            _capturedDraftLines = InputBridge.CountDraftLines(capturedDraft);
+            _capturedDraftWords = string.IsNullOrWhiteSpace(capturedDraft) ? 12 : InputBridge.EstimateClearWordCount(capturedDraft);
 
             if (string.IsNullOrEmpty(_targetProcess))
             {
@@ -4013,7 +4553,7 @@ namespace PromptOptimizerNative
             }
             else
             {
-                _targetBadge.Text = isTerminal ? (_targetProcess + " · 终端粘贴") : _targetProcess;
+                _targetBadge.Text = isTerminal ? (_targetProcess + " · 终端 CLI") : _targetProcess;
             }
 
             _rawBox.Text = capturedDraft ?? "";
@@ -4057,11 +4597,15 @@ namespace PromptOptimizerNative
                 return;
             }
 
+            int runId = ++_optRunSeq;
             string mode = _selectedMode;
             string model = !string.IsNullOrEmpty(_selectedModel) ? _selectedModel : InputBridge.DefaultModelId;
             string appName = _targetProcess;
 
-            SetStatus("整理中...", "busy");
+            _optBox.Text = "";
+            _summaryCard.Visibility = Visibility.Collapsed;
+            _questionsPanel.Visibility = Visibility.Collapsed;
+            SetStatus("流式整理中...", "busy");
             _rerunBtn.IsEnabled = false;
             _pasteOnlyBtn.IsEnabled = false;
             _confirmBtn.IsEnabled = false;
@@ -4070,9 +4614,30 @@ namespace PromptOptimizerNative
             {
                 try
                 {
-                    OptimizeResultDto res = BackendClient.Optimize(raw, mode, model, appName);
+                    int lastUiPushTick = 0;
+                    OptimizeResultDto res = BackendClient.OptimizeStream(
+                        raw,
+                        mode,
+                        model,
+                        appName,
+                        delegate(string liveText)
+                        {
+                            int now = Environment.TickCount;
+                            if (now - lastUiPushTick < 45) return;
+                            lastUiPushTick = now;
+                            string snapText = liveText ?? "";
+                            Dispatcher.BeginInvoke(new Action(delegate
+                            {
+                                if (runId != _optRunSeq) return;
+                                _optBox.Text = snapText;
+                                _optBox.CaretIndex = _optBox.Text.Length;
+                            }));
+                        }
+                    );
+
                     Dispatcher.BeginInvoke(new Action(delegate
                     {
+                        if (runId != _optRunSeq) return;
                         _optBox.Text = res.optimizedPrompt ?? "";
                         List<string> lines = new List<string>();
                         foreach (string s in res.summary) lines.Add("• " + s);
@@ -4108,6 +4673,7 @@ namespace PromptOptimizerNative
                 {
                     Dispatcher.BeginInvoke(new Action(delegate
                     {
+                        if (runId != _optRunSeq) return;
                         SetStatus("失败: " + ex.Message, "err");
                         _rawContainer.Visibility = Visibility.Visible;
                         _rerunBtn.IsEnabled = true;
@@ -4129,26 +4695,58 @@ namespace PromptOptimizerNative
 
             IntPtr hwnd = _targetHwnd;
             bool isTerm = _isTerminal;
+            bool useCtrlShiftPaste = _useCtrlShiftPaste;
+            string rawSnapshot = _rawBox.Text ?? "";
+            int clearHint = Math.Max(_capturedDraftLength, rawSnapshot.Length);
+            int draftLines = Math.Max(_capturedDraftLines, InputBridge.CountDraftLines(rawSnapshot));
+            int draftWords = Math.Max(_capturedDraftWords, string.IsNullOrWhiteSpace(rawSnapshot) ? 12 : InputBridge.EstimateClearWordCount(rawSnapshot));
+            string targetLabel = string.IsNullOrEmpty(_targetProcess) ? "目标窗口" : _targetProcess;
+
+            // 1. Copy onto clipboard immediately on STA UI thread (zero-loss fallback)
+            InputBridge.SetClipboardTextOnSta(finalText);
+            OptimizerApp.SuppressTracker(isTerm ? 1600 : 900);
+
+            // 2. Transfer foreground directly to targetHwnd BEFORE Hide() while this process still owns
+            //    Windows foreground permission — prevents Windows from activating another open app in Z-order!
+            if (hwnd != IntPtr.Zero)
+            {
+                Win32.ForceForegroundWindow(hwnd);
+            }
             Hide();
 
+            if (hwnd == IntPtr.Zero) return;
+
+            // 3. Verify foreground and inject keystrokes off the UI thread so WPF never freezes
             ThreadPool.QueueUserWorkItem(delegate
             {
-                Thread.Sleep(80);
-                Application.Current.Dispatcher.BeginInvoke(new Action(delegate
+                bool ok = InputBridge.WriteBackPreparedClipboard(
+                    hwnd,
+                    isTerm,
+                    pasteOnly,
+                    clearHint,
+                    draftLines,
+                    draftWords,
+                    useCtrlShiftPaste
+                );
+                if (!ok && WriteBackFallbackNotice != null)
                 {
-                    InputBridge.WriteBackToTarget(hwnd, isTerm, finalText, pasteOnly);
-                }));
+                    Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        WriteBackFallbackNotice("未能切回 " + targetLabel + "，优化结果已保存在剪贴板，可切回窗口按 " + (useCtrlShiftPaste ? "Ctrl+Shift+V" : "Ctrl+V") + " 粘贴。");
+                    }));
+                }
             });
         }
 
         private void CancelAndRestoreFocus()
         {
             IntPtr hwnd = _targetHwnd;
-            Hide();
+            OptimizerApp.SuppressTracker(400);
             if (hwnd != IntPtr.Zero)
             {
-                Win32.SetForegroundWindow(hwnd);
+                Win32.ForceForegroundWindow(hwnd);
             }
+            Hide();
         }
     }
 
@@ -4171,6 +4769,20 @@ namespace PromptOptimizerNative
         private IntPtr _hoverTargetHwnd = IntPtr.Zero;
         private string _hoverTargetProcess = "";
         private bool _hoverTargetIsTerminal = false;
+        private bool _hoverTargetUseCtrlShiftPaste = false;
+        private static volatile int _suppressTrackerUntilTick = 0;
+        private IntPtr _cachedUiaHwnd = IntPtr.Zero;
+        private Win32.RECT _cachedUiaWinRect;
+        private double _cachedPhysX = 0;
+        private double _cachedPhysY = 0;
+        private bool _cachedHasInputRect = false;
+        private int _lastUiaRectProbeTick = 0;
+
+        public static void SuppressTracker(int durationMs)
+        {
+            _suppressTrackerUntilTick = Environment.TickCount + durationMs;
+        }
+
         private List<SavedPromptDto> _cachedQuickPrompts = new List<SavedPromptDto>();
         private bool _quickPromptsLoaded = false;
 
@@ -4245,13 +4857,13 @@ namespace PromptOptimizerNative
             {
                 HideQuickPromptsNow();
                 _floatingBtn.Hide();
-                _previewWin.OpenPromptForEdit(_hoverTargetHwnd, _hoverTargetProcess, _hoverTargetIsTerminal, item);
+                _previewWin.OpenPromptForEdit(_hoverTargetHwnd, _hoverTargetProcess, _hoverTargetIsTerminal, item, _hoverTargetUseCtrlShiftPaste);
             };
             _quickPromptsWin.ManageRequested += delegate
             {
                 HideQuickPromptsNow();
                 _floatingBtn.Hide();
-                _previewWin.OpenSession(_hoverTargetHwnd, _hoverTargetProcess, _hoverTargetIsTerminal, "", true);
+                _previewWin.OpenSession(_hoverTargetHwnd, _hoverTargetProcess, _hoverTargetIsTerminal, "", true, _hoverTargetUseCtrlShiftPaste);
             };
 
             _previewWin = new PreviewWindow();
@@ -4259,6 +4871,17 @@ namespace PromptOptimizerNative
             {
                 _cachedQuickPrompts = list ?? new List<SavedPromptDto>();
                 _quickPromptsLoaded = true;
+            };
+            _previewWin.WriteBackFallbackNotice += delegate(string msg)
+            {
+                try
+                {
+                    if (_trayIcon != null && !string.IsNullOrEmpty(msg))
+                    {
+                        _trayIcon.ShowBalloonTip(2500, "提示词整理", msg, Forms.ToolTipIcon.Info);
+                    }
+                }
+                catch { }
             };
 
             SetupTrayIcon();
@@ -4286,13 +4909,58 @@ namespace PromptOptimizerNative
             }
         }
 
+        private void ResolveLiveTarget(ref IntPtr targetHwnd, ref string processName, ref bool isTerminal)
+        {
+            // FloatingButtonWindow & QuickPromptsPopupWindow are WS_EX_NOACTIVATE, so GetForegroundWindow()
+            // at the exact instant of click/hover is ALWAYS the live window the user is actively using
+            // (eliminates stale 380ms polling lag when switching between e.g. DeepSeek Harness and Codex).
+            IntPtr liveFg = Win32.GetRootWindow(Win32.GetForegroundWindow());
+            if (liveFg != IntPtr.Zero && !Win32.IsIconic(liveFg) && Win32.IsWindowVisible(liveFg))
+            {
+                uint pid;
+                Win32.GetWindowThreadProcessId(liveFg, out pid);
+                if (pid != 0 && pid != _selfPid)
+                {
+                    string liveProc = ResolveProcessNameByPid(pid);
+                    if (!string.IsNullOrEmpty(liveProc) &&
+                        !string.Equals(liveProc, "explorer", StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetHwnd = liveFg;
+                        processName = liveProc;
+                        isTerminal = InputBridge.IsTerminalApp(liveProc);
+                        _lastTargetHwnd = liveFg;
+                        _lastTargetProcess = liveProc;
+                        _lastTargetIsTerminal = isTerminal;
+                        return;
+                    }
+                }
+            }
+
+            if (targetHwnd != IntPtr.Zero)
+            {
+                targetHwnd = Win32.GetRootWindow(targetHwnd);
+                if (string.IsNullOrEmpty(processName))
+                {
+                    processName = ResolveProcessName(targetHwnd);
+                    isTerminal = InputBridge.IsTerminalApp(processName);
+                }
+            }
+        }
+
         private void ShowQuickPromptsForFloatingButton(IntPtr targetHwnd, string processName, bool isTerminal)
         {
             if (_previewWin.IsVisible || !_floatingBtn.IsVisible) return;
             _hoverCloseTimer.Stop();
+            ResolveLiveTarget(ref targetHwnd, ref processName, ref isTerminal);
+            bool hoverIntegratedTerm = false;
+            if (!isTerminal)
+            {
+                InputBridge.TryReadFocusedValueSafe(out hoverIntegratedTerm);
+            }
             _hoverTargetHwnd = targetHwnd != IntPtr.Zero ? targetHwnd : _lastTargetHwnd;
             _hoverTargetProcess = !string.IsNullOrEmpty(processName) ? processName : _lastTargetProcess;
-            _hoverTargetIsTerminal = targetHwnd != IntPtr.Zero ? isTerminal : _lastTargetIsTerminal;
+            _hoverTargetIsTerminal = targetHwnd != IntPtr.Zero ? (isTerminal || hoverIntegratedTerm) : _lastTargetIsTerminal;
+            _hoverTargetUseCtrlShiftPaste = InputBridge.ShouldUseCtrlShiftPaste(_hoverTargetProcess, hoverIntegratedTerm);
 
             _quickPromptsWin.RenderPrompts(_cachedQuickPrompts, !_quickPromptsLoaded);
             double w = _floatingBtn.ActualWidth > 10 ? _floatingBtn.ActualWidth : 80;
@@ -4329,43 +4997,55 @@ namespace PromptOptimizerNative
             if (item == null || string.IsNullOrWhiteSpace(item.content)) return;
 
             IntPtr hwnd = _hoverTargetHwnd != IntPtr.Zero ? _hoverTargetHwnd : _lastTargetHwnd;
+            string proc = !string.IsNullOrEmpty(_hoverTargetProcess) ? _hoverTargetProcess : _lastTargetProcess;
             bool isTerm = _hoverTargetHwnd != IntPtr.Zero ? _hoverTargetIsTerminal : _lastTargetIsTerminal;
+            bool useCtrlShiftPaste = _hoverTargetHwnd != IntPtr.Zero
+                ? _hoverTargetUseCtrlShiftPaste
+                : InputBridge.ShouldUseCtrlShiftPaste(proc, false);
+            ResolveLiveTarget(ref hwnd, ref proc, ref isTerm);
+            if (!useCtrlShiftPaste)
+            {
+                useCtrlShiftPaste = InputBridge.ShouldUseCtrlShiftPaste(proc, false);
+            }
+
             string content = item.content;
             string id = item.id;
 
+            InputBridge.SetClipboardTextOnSta(content);
+            SuppressTracker(650);
+            if (hwnd != IntPtr.Zero)
+            {
+                Win32.ForceForegroundWindow(hwnd);
+            }
+
             ThreadPool.QueueUserWorkItem(delegate
             {
-                Thread.Sleep(25);
-                Application.Current.Dispatcher.BeginInvoke(new Action(delegate
-                {
-                    InputBridge.InsertPromptIntoTarget(hwnd, isTerm, content);
-                }));
+                InputBridge.InsertPreparedClipboardIntoTarget(hwnd, useCtrlShiftPaste);
                 BackendClient.RecordPromptUse(id);
             });
         }
 
         private void TriggerOptimizationFromTarget(IntPtr targetHwnd, string processName, bool isTerminal)
         {
-            if (targetHwnd == IntPtr.Zero)
-            {
-                targetHwnd = Win32.GetForegroundWindow();
-                processName = ResolveProcessName(targetHwnd);
-                isTerminal = InputBridge.IsTerminalApp(processName);
-            }
+            ResolveLiveTarget(ref targetHwnd, ref processName, ref isTerminal);
 
             _floatingBtn.CancelPendingHover();
             HideQuickPromptsNow();
+            SuppressTracker(650);
 
-            // Read UIA ValuePattern BEFORE hiding floating button so focus state is untouched
-            string preCapturedUia = isTerminal ? "" : InputBridge.TryReadFocusedValueSafe();
-            _floatingBtn.Hide();
-            if (string.IsNullOrWhiteSpace(preCapturedUia))
+            // Read UIA ValuePattern & detect integrated terminal (xterm-helper-textarea) BEFORE hiding floating button
+            string preCapturedUia = "";
+            bool isIntegratedTerm = false;
+            if (!isTerminal)
             {
-                Thread.Sleep(25);
+                preCapturedUia = InputBridge.TryReadFocusedValueSafe(out isIntegratedTerm);
             }
+            bool isCliMode = isTerminal || isIntegratedTerm;
+            bool useCtrlShiftPaste = InputBridge.ShouldUseCtrlShiftPaste(processName, isIntegratedTerm);
+            _floatingBtn.Hide();
 
-            string draft = InputBridge.CaptureDraftFromTarget(targetHwnd, isTerminal, preCapturedUia);
-            _previewWin.OpenSession(targetHwnd, processName, isTerminal, draft, false);
+            string draft = InputBridge.CaptureDraftFromTarget(targetHwnd, isCliMode, preCapturedUia, true);
+            _previewWin.OpenSession(targetHwnd, processName, isCliMode, draft, false, useCtrlShiftPaste);
         }
 
         private void SetupTrayIcon()
@@ -4525,8 +5205,9 @@ namespace PromptOptimizerNative
             {
                 while (_running)
                 {
-                    Thread.Sleep(380);
+                    Thread.Sleep(160);
                     if (!_floatingEnabled) continue;
+                    if (Environment.TickCount - _suppressTrackerUntilTick < 0) continue;
 
                     FocusSnapshot snap = ProbeForegroundInput();
                     Dispatcher.BeginInvoke(new Action(delegate
@@ -4537,6 +5218,7 @@ namespace PromptOptimizerNative
                             if (_floatingBtn.IsVisible) _floatingBtn.Hide();
                             return;
                         }
+                        if (Environment.TickCount - _suppressTrackerUntilTick < 0) return;
                         _floatingBtn.UpdateAnchor(snap);
                     }));
                 }
@@ -4553,7 +5235,7 @@ namespace PromptOptimizerNative
             FocusSnapshot snap = new FocusSnapshot();
             try
             {
-                IntPtr fg = Win32.GetForegroundWindow();
+                IntPtr fg = Win32.GetRootWindow(Win32.GetForegroundWindow());
                 if (fg == IntPtr.Zero || Win32.IsIconic(fg) || !Win32.IsWindowVisible(fg))
                 {
                     return snap;
@@ -4597,6 +5279,30 @@ namespace PromptOptimizerNative
 
                 if (!snap.IsTerminal)
                 {
+                    int nowTick = Environment.TickCount;
+                    bool sameWindowGeom = (fg == _cachedUiaHwnd &&
+                        winRect.Left == _cachedUiaWinRect.Left &&
+                        winRect.Top == _cachedUiaWinRect.Top &&
+                        winRect.Right == _cachedUiaWinRect.Right &&
+                        winRect.Bottom == _cachedUiaWinRect.Bottom);
+
+                    // Throttle cross-process UIA FocusedElement queries to once per ~900ms when window hasn't changed
+                    if (sameWindowGeom && (nowTick - _lastUiaRectProbeTick) >= 0 && (nowTick - _lastUiaRectProbeTick) < 900)
+                    {
+                        if (_cachedHasInputRect)
+                        {
+                            snap.PhysX = _cachedPhysX;
+                            snap.PhysY = _cachedPhysY;
+                            snap.AnchoredByInputRect = true;
+                        }
+                        return snap;
+                    }
+
+                    _cachedUiaHwnd = fg;
+                    _cachedUiaWinRect = winRect;
+                    _lastUiaRectProbeTick = nowTick;
+                    _cachedHasInputRect = false;
+
                     try
                     {
                         AutomationElement focused = AutomationElement.FocusedElement;
@@ -4617,6 +5323,9 @@ namespace PromptOptimizerNative
                                         snap.PhysY = r.Bottom - 64;
                                     }
                                     snap.AnchoredByInputRect = true;
+                                    _cachedPhysX = snap.PhysX;
+                                    _cachedPhysY = snap.PhysY;
+                                    _cachedHasInputRect = true;
                                 }
                             }
                         }
@@ -4784,12 +5493,43 @@ namespace PromptOptimizerNative
                             failures.Add("Theme not found: " + tid);
                     }
 
+                    if (Win32.IsSameRootWindow(IntPtr.Zero, new IntPtr(100)))
+                        failures.Add("Zero HWND must never match target");
+                    if (Win32.IsSameRootWindow(new IntPtr(100), new IntPtr(200)))
+                        failures.Add("Distinct root HWNDs (e.g. Codex vs DeepSeek Harness) must NOT match");
+                    if (!Win32.IsSameRootWindow(new IntPtr(100), new IntPtr(100)))
+                        failures.Add("Identical HWND must match");
+                    if (InputBridge.WriteBackPreparedClipboard(new IntPtr(12345678), false, false))
+                        failures.Add("WriteBackPreparedClipboard must abort when target HWND is not foreground");
+                    if (!InputBridge.IsIntegratedTerminalElement("xterm-helper-textarea", "", ""))
+                        failures.Add("VS Code xterm-helper-textarea must be recognized as integrated terminal");
+                    if (!InputBridge.IsIntegratedTerminalElement("", "终端 1, powershell.exe", ""))
+                        failures.Add("Chinese VS Code terminal prompt label must be recognized as integrated terminal");
+                    if (InputBridge.IsIntegratedTerminalElement("monaco-mouse-cursor-text", "Chat Input", ""))
+                        failures.Add("Normal Monaco/Chat input must NOT be misclassified as integrated terminal");
+                    if (InputBridge.CaptureDraftFromTarget(IntPtr.Zero, true, "旧提示词草稿", true) != "旧提示词草稿")
+                        failures.Add("Pre-captured xterm UIA draft must be preserved in CLI mode");
+                    if (InputBridge.CaptureDraftFromTarget(IntPtr.Zero, true, "", true) != "")
+                        failures.Add("Empty CLI draft must NOT fall back to Ctrl+C");
+                    if (!InputBridge.ShouldUseCtrlShiftPaste("Code", true))
+                        failures.Add("VS Code integrated terminal must use Ctrl+Shift+V to bypass pastePwsh");
+                    if (InputBridge.ShouldUseCtrlShiftPaste("Code", false))
+                        failures.Add("VS Code non-terminal editor/chat should keep Ctrl+V");
+                    if (!InputBridge.ShouldUseCtrlShiftPaste("WindowsTerminal", false))
+                        failures.Add("Windows Terminal should use Ctrl+Shift+V");
+                    if (InputBridge.ShouldUseCtrlShiftPaste("cmd", false))
+                        failures.Add("Classic cmd.exe should keep Ctrl+V");
+                    if (InputBridge.CountDraftLines("line1\nline2\nline3\nline4") != 4)
+                        failures.Add("CountDraftLines must count multiline prompts accurately");
+                    if (InputBridge.EstimateClearWordCount("把当前流程拆成 Skill to Skill，然后按步骤执行。") < 4)
+                        failures.Add("EstimateClearWordCount must count mixed Chinese/English segments");
+
                     if (failures.Count > 0)
                     {
                         Console.Error.WriteLine("BRIDGE-TEST FAIL: " + string.Join("; ", failures.ToArray()));
                         return 5;
                     }
-                    Console.WriteLine("BRIDGE-TEST PASS (25 assertions)");
+                    Console.WriteLine("BRIDGE-TEST PASS (40 assertions)");
                     return 0;
                 }
 
@@ -4801,18 +5541,29 @@ namespace PromptOptimizerNative
                         Console.Error.WriteLine("SELF-TEST FAIL: Local optimizer server did not become healthy. root=" + projectRoot);
                         return 2;
                     }
-                    OptimizeResultDto dto = BackendClient.Optimize(
+                    Stopwatch sw = Stopwatch.StartNew();
+                    long firstChunkMs = -1;
+                    OptimizeResultDto dto = BackendClient.OptimizeStream(
                         "那个我想在安提格拉维蒂里面看下登录报错原因先别改代码",
                         "standard",
                         "",
-                        "Antigravity"
+                        "Antigravity",
+                        delegate(string live)
+                        {
+                            if (firstChunkMs < 0 && !string.IsNullOrEmpty(live))
+                            {
+                                firstChunkMs = sw.ElapsedMilliseconds;
+                            }
+                        }
                     );
+                    sw.Stop();
                     if (dto == null || string.IsNullOrWhiteSpace(dto.optimizedPrompt))
                     {
                         Console.Error.WriteLine("SELF-TEST FAIL: Empty optimizedPrompt returned.");
                         return 3;
                     }
-                    Console.WriteLine("SELF-TEST PASS | latency=" + dto.latencyMs + "ms | model=" + dto.model);
+                    Console.WriteLine(string.Format("SELF-TEST PASS | firstChunk={0}ms | total={1}ms | llm={2}ms | model={3}",
+                        firstChunkMs, sw.ElapsedMilliseconds, dto.latencyMs, dto.model));
                     Console.WriteLine(dto.optimizedPrompt);
                     return 0;
                 }
