@@ -341,3 +341,10 @@ npm run benchmark
 ## License
 
 本项目采用 [MIT License](LICENSE) 开源。桌面大肥鲸形象灵感致敬开源社区 MIT 协议鲸鱼桌宠设计理念，所有矢量图形、动画与 6 套蓝白主题色板均由本项目原创重绘实现。
+
+---
+
+## 作者与作品主页 / Author & Showcase
+
+- **作品详情页**：[Prompt Whale · 大肥鲸口述提示词优化器](https://pengshibo.com/works/prompt-whale/)
+- **作者官网**：[柔水.DESIGN（彭世博） · pengshibo.com](https://pengshibo.com/)
